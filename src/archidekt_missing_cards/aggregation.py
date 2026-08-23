@@ -28,6 +28,13 @@ class CardIssue:
     getting_decks: tuple[MissingCardContribution, ...]
 
 
+@dataclass(frozen=True)
+class CardLocation:
+    name: str
+    needed_quantity: int
+    source_decks: tuple[MissingCardContribution, ...]
+
+
 def _status_key(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
@@ -73,6 +80,22 @@ def find_card_issues(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[
         if "missing" in by_state and ("have" in by_state or "getting" in by_state):
             issues.append(CardIssue(display_names[key], tuple(by_state.get("missing", ())), tuple(by_state.get("have", ())), tuple(by_state.get("getting", ()))))
     return tuple(sorted(issues, key=lambda issue: issue.name.casefold()))
+
+
+def locate_getting_cards(deck: DeckRecord, all_decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[CardLocation, ...]:
+    other_decks = [other for other in all_decks if other.deck_id != deck.deck_id]
+    locations = []
+    for card in deck.cards:
+        if card_state(card) != "getting" or card.quantity <= 0:
+            continue
+        key = card.name.casefold().strip()
+        sources = []
+        for other in other_decks:
+            quantity = sum(source.quantity for source in other.cards if source.name.casefold().strip() == key and card_state(source) in {"have", "getting"} and source.quantity > 0)
+            if quantity:
+                sources.append(MissingCardContribution(other.deck_id, other.name, quantity))
+        locations.append(CardLocation(card.name, card.quantity, tuple(sources)))
+    return tuple(sorted(locations, key=lambda location: location.name.casefold()))
 
 
 def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord], *, exclude_issues: bool = True) -> tuple[MissingCard, ...]:

@@ -66,6 +66,14 @@ python3 -m archidekt_missing_cards issues --cookie-file PATH
 
 `issues` reports cards that are red/missing in one deck but green/Have or cyan/Getting in another.
 
+To prepare cards for an event deck, locate its cards marked Getting:
+
+```text
+python3 -m archidekt_missing_cards locate --cookie-file PATH --deck-id DECK_ID
+```
+
+The result lists each Getting card and the other decks where a Have/Getting copy can be found.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.

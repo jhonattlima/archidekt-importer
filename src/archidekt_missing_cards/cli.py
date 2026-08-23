@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import CliConfig
 from .client import ArchidektClient
-from .aggregation import aggregate_missing_cards, find_card_issues
+from .aggregation import aggregate_missing_cards, find_card_issues, locate_getting_cards
 from .cache import default_cache_path, load_cache, save_cache
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
@@ -46,6 +46,13 @@ def build_parser() -> argparse.ArgumentParser:
     issues.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
     issues.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     issues.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
+    locate = subparsers.add_parser("locate", help="find other decks containing cards marked Getting in a selected deck")
+    locate.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    locate.add_argument("--deck-id", help="selected deck ID")
+    locate.add_argument("--deck-name", help="selected deck name")
+    locate.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    locate.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    locate.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -148,6 +155,26 @@ def run_issues(config: CliConfig, cache_file: Path | None = None, refresh: bool 
     return 0 if result.complete else 4
 
 
+def run_locate(config: CliConfig, deck_id: str | None, deck_name: str | None, cache_file: Path | None = None, refresh: bool = False, client_factory=ArchidektClient) -> int:
+    result = _get_import_result(config, cache_file, refresh, client_factory)
+    selected = [deck for deck in result.decks if (deck_id and deck.deck_id == deck_id) or (deck_name and deck.name == deck_name)]
+    if len(selected) != 1:
+        print("Select one deck with --deck-id or --deck-name:", file=sys.stderr)
+        for deck in result.decks:
+            print(f"  {deck.deck_id}\t{deck.name}", file=sys.stderr)
+        return 2
+    locations = locate_getting_cards(selected[0], result.decks)
+    print(f"Deck: {selected[0].name}")
+    print(f"Getting cards: {len(locations)}")
+    for location in locations:
+        print(f"{location.name} ({location.needed_quantity})")
+        if location.source_decks:
+            print("  source decks: " + ", ".join(f"{source.deck_name} ({source.quantity})" for source in location.source_decks))
+        else:
+            print("  source decks: not found")
+    return 0 if result.complete else 4
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -162,6 +189,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_update_cache(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file)
         if args.command == "issues":
             return run_issues(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh)
+        if args.command == "locate":
+            return run_locate(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.deck_id, args.deck_name, args.cache_file, args.refresh)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)
