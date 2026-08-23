@@ -129,7 +129,7 @@ def run_issues(config: CliConfig, cache_file: Path | None = None, refresh: bool 
     for issue in issues:
         print(issue.name)
         if issue.missing_decks:
-            print("  missing: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
+            print("  don't have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
         if issue.have_decks:
             print("  have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.have_decks))
         if issue.getting_decks:
