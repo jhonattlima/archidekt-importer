@@ -54,8 +54,12 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
+**Wave 1**
 
 - [ ] 02-01: Implement Archidekt HTTP client, endpoint strategy, pagination, and retries.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 02-02: Implement response normalization with representative API fixtures and tests.
 
 ### Phase 3: Missing-Card Aggregation
