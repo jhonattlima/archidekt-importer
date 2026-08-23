@@ -76,6 +76,12 @@ python3 -m archidekt_missing_cards locate --cookie-file PATH --deck-id DECK_ID
 
 The result lists each Getting card and only the other decks where a green Have copy—the original physical card—can be found.
 
+To list decks that can be taken to an event using the green Have inventory:
+
+```text
+python3 -m archidekt_missing_cards event-ready --cookie-file PATH
+```
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.

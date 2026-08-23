@@ -98,6 +98,26 @@ def locate_getting_cards(deck: DeckRecord, all_decks: tuple[DeckRecord, ...] | l
     return tuple(sorted(locations, key=lambda location: location.name.casefold()))
 
 
+def find_event_ready_decks(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[DeckRecord, ...]:
+    have_inventory: dict[str, int] = {}
+    for deck in decks:
+        for card in deck.cards:
+            if card_state(card) == "have" and card.quantity > 0:
+                key = card.name.casefold().strip()
+                have_inventory[key] = have_inventory.get(key, 0) + card.quantity
+
+    ready = []
+    for deck in decks:
+        required: dict[str, int] = {}
+        for card in deck.cards:
+            if card.quantity > 0:
+                key = card.name.casefold().strip()
+                required[key] = required.get(key, 0) + card.quantity
+        if all(have_inventory.get(key, 0) >= quantity for key, quantity in required.items()):
+            ready.append(deck)
+    return tuple(sorted(ready, key=lambda deck: deck.name.casefold()))
+
+
 def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord], *, exclude_issues: bool = True) -> tuple[MissingCard, ...]:
     issue_names = {issue.name.casefold().strip() for issue in find_card_issues(decks)} if exclude_issues else set()
     totals: dict[str, tuple[str, int, list[MissingCardContribution]]] = {}

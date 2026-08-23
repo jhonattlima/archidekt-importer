@@ -1,4 +1,4 @@
-from archidekt_missing_cards.aggregation import aggregate_missing_cards, card_is_missing, find_card_issues, locate_getting_cards
+from archidekt_missing_cards.aggregation import aggregate_missing_cards, card_is_missing, find_card_issues, find_event_ready_decks, locate_getting_cards
 from archidekt_missing_cards.models import CardRecord, DeckRecord
 
 
@@ -62,3 +62,10 @@ def test_locates_getting_cards_in_other_decks() -> None:
     assert locations[0].source_decks == ()
     assert locations[1].name == "Sol Ring"
     assert locations[1].source_decks[0].deck_name == "Original Deck"
+
+
+def test_finds_event_ready_decks_from_green_inventory() -> None:
+    ready = DeckRecord("1", "Ready", (CardRecord(None, "Sol Ring", 1, color_tag="#2CCCE4"),))
+    source = DeckRecord("2", "Source", (CardRecord(None, "Sol Ring", 1, color_tag="#37D67A"),))
+    blocked = DeckRecord("3", "Blocked", (CardRecord(None, "Island", 1, color_tag="#F47373"),))
+    assert [deck.name for deck in find_event_ready_decks((ready, source, blocked))] == ["Ready", "Source"]

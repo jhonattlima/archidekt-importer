@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import CliConfig
 from .client import ArchidektClient
-from .aggregation import aggregate_missing_cards, find_card_issues, locate_getting_cards
+from .aggregation import aggregate_missing_cards, find_card_issues, find_event_ready_decks, locate_getting_cards
 from .cache import default_cache_path, load_cache, save_cache
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
@@ -58,6 +58,12 @@ def build_parser() -> argparse.ArgumentParser:
     locate.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     locate.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     locate.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
+    ready = subparsers.add_parser("event-ready", help="list decks whose cards are all available as green Have copies")
+    ready.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    ready.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    ready.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    ready.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
+    ready.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -180,6 +186,15 @@ def run_locate(config: CliConfig, deck_id: str | None, deck_name: str | None, ca
     return 0 if result.complete else 4
 
 
+def run_event_ready(config: CliConfig, cache_file: Path | None = None, refresh: bool = False, include_deck_ids=(), client_factory=ArchidektClient) -> int:
+    result = _get_import_result(config, cache_file, refresh, include_deck_ids, client_factory)
+    ready = find_event_ready_decks(result.decks)
+    print(f"Event-ready decks: {len(ready)}")
+    for deck in ready:
+        print(f"{deck.deck_id}\t{deck.name}")
+    return 0 if result.complete else 4
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -196,6 +211,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_issues(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh, args.include_deck_id)
         if args.command == "locate":
             return run_locate(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.deck_id, args.deck_name, args.cache_file, args.refresh, args.include_deck_id)
+        if args.command == "event-ready":
+            return run_event_ready(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh, args.include_deck_id)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)
