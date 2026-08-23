@@ -56,6 +56,8 @@ python3 -m archidekt_missing_cards missing --cookie-file PATH --output missing-c
 
 Normalized deck data is cached under `~/.cache/archidekt-missing-cards/` by profile. Subsequent commands use the cache without contacting Archidekt; add `--refresh` to fetch current data. The cache contains no cookies or raw API responses.
 
+Archidekt may omit unlisted decks from the profile list. Include a known shared/unlisted deck explicitly with `--include-deck-id 17514497` when updating the cache.
+
 Cache and analysis operations:
 
 ```text

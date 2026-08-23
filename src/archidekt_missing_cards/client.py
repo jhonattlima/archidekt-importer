@@ -31,10 +31,11 @@ def _page_items(payload: object) -> tuple[list[dict], object, bool]:
 
 
 class ArchidektClient:
-    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", transport: HttpTransport | None = None, max_pages: int = 100, owner_username: str | None = None):
+    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", transport: HttpTransport | None = None, max_pages: int = 100, owner_username: str | None = None, include_deck_ids: tuple[str, ...] = ()):
         self.transport = transport or HttpTransport(cookies, base_url)
         self.max_pages = max_pages
         self.owner_username = owner_username
+        self.include_deck_ids = tuple(str(deck_id) for deck_id in include_deck_ids)
 
     def list_decks(self) -> tuple[list[DeckDescriptor], int, list[str]]:
         descriptors: list[DeckDescriptor] = []
@@ -62,6 +63,9 @@ class ArchidektClient:
                 seen_ids.add(deck_id)
                 descriptors.append(DeckDescriptor(deck_id, str(item.get("name") or f"Deck {deck_id}"), item.get("url"), item.get("visibility")))
             if complete:
+                for deck_id in self.include_deck_ids:
+                    if deck_id not in seen_ids:
+                        descriptors.append(DeckDescriptor(deck_id, f"Deck {deck_id}"))
                 return descriptors, requests, warnings
             if next_token is None:
                 raise ArchidektSchemaError("Archidekt deck list has no continuation token")
