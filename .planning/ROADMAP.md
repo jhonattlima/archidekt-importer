@@ -8,7 +8,7 @@ The project moves from a secure local session setup to reliable Archidekt accoun
 
 - [x] **Phase 1: Secure Local Foundation** - Create the Python CLI, cookie loading, configuration, and safe error/logging foundations. (completed 2026-08-23)
 - [x] **Phase 2: Archidekt Account Import** - Retrieve all authenticated decks and their card/status data with resilient parsing. (completed 2026-08-23)
-- [ ] **Phase 3: Missing-Card Aggregation** - Detect “Don’t Have” cards and aggregate quantities with deck provenance.
+- [x] **Phase 3: Missing-Card Aggregation** - Detect “Don’t Have” cards and aggregate quantities with deck provenance. (completed 2026-08-23)
 - [ ] **Phase 4: Buy-List Reporting** - Deliver readable and JSON reports, documentation, and end-to-end verification.
 
 ## Phase Details
@@ -83,12 +83,15 @@ Plans:
   3. Each missing card lists the decks and quantities that contribute to its total.
   4. The final collection contains only cards with a positive missing quantity.
 
-**Plans**: 2 plans
+**Plans**: 2/2 plans complete
 
 Plans:
 
-- [ ] 03-01: Implement status interpretation and card identity/quantity aggregation.
-- [ ] 03-02: Add edge-case fixtures and aggregation tests for duplicates, categories, and missing fields.
+- [x] 03-01-PLAN.md
+- [x] 03-02-PLAN.md
+
+- [x] 03-01: Implement status interpretation and card identity/quantity aggregation.
+- [x] 03-02: Add edge-case fixtures and aggregation tests for duplicates, categories, and missing fields.
 
 ### Phase 4: Buy-List Reporting
 
@@ -118,5 +121,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Secure Local Foundation | 2/2 | Complete   | 2026-08-23 |
 | 2. Archidekt Account Import | 3/3 | Complete | 2026-08-23 |
-| 3. Missing-Card Aggregation | 0/2 | Not started | - |
+| 3. Missing-Card Aggregation | 2/2 | Complete   | 2026-08-23 |
 | 4. Buy-List Reporting | 0/2 | Not started | - |

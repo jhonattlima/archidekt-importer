@@ -21,10 +21,10 @@
 
 ### Missing-Card Detection
 
-- [ ] **CARD-01**: App recognizes Archidekt’s “Don’t Have” status/tag as not owned.
-- [ ] **CARD-02**: App aggregates the required quantity of each missing card across all decks.
-- [ ] **CARD-03**: App retains the decks and per-deck quantities contributing to each aggregate.
-- [ ] **CARD-04**: App distinguishes cards with zero missing quantity from the final buy list.
+- [x] **CARD-01**: App recognizes Archidekt’s “Don’t Have” status/tag as not owned.
+- [x] **CARD-02**: App aggregates the required quantity of each missing card across all decks.
+- [x] **CARD-03**: App retains the decks and per-deck quantities contributing to each aggregate.
+- [x] **CARD-04**: App distinguishes cards with zero missing quantity from the final buy list.
 
 ### Reporting and Operation
 
@@ -67,10 +67,10 @@
 | DECK-02 | Phase 2 | Complete |
 | DECK-03 | Phase 2 | Complete |
 | DECK-04 | Phase 2 | Complete |
-| CARD-01 | Phase 3 | Pending |
-| CARD-02 | Phase 3 | Pending |
-| CARD-03 | Phase 3 | Pending |
-| CARD-04 | Phase 3 | Pending |
+| CARD-01 | Phase 3 | Complete |
+| CARD-02 | Phase 3 | Complete |
+| CARD-03 | Phase 3 | Complete |
+| CARD-04 | Phase 3 | Complete |
 | REPORT-01 | Phase 4 | Pending |
 | REPORT-02 | Phase 4 | Pending |
 | REPORT-03 | Phase 4 | Pending |

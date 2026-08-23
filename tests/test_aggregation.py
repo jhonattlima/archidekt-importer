@@ -1,0 +1,29 @@
+from archidekt_missing_cards.aggregation import aggregate_missing_cards, card_is_missing
+from archidekt_missing_cards.models import CardRecord, DeckRecord
+
+
+def card(name, quantity, status=None, tags=()):
+    return CardRecord(None, name, quantity, ownership_status=status, tags=tags)
+
+
+def test_aggregates_missing_cards_with_deck_provenance() -> None:
+    decks = (
+        DeckRecord("1", "First", (card("Sol Ring", 2, "Don't Have"), card("Island", 5, "owned"))),
+        DeckRecord("2", "Second", (card("sol ring", 1, "not_owned"), card("Island", 1, tags=("Don't Have",)))),
+    )
+    result = aggregate_missing_cards(decks)
+    assert [(item.name, item.quantity) for item in result] == [("Island", 1), ("Sol Ring", 3)]
+    assert [(item.deck_id, item.quantity) for item in result[1].contributions] == [("1", 2), ("2", 1)]
+
+
+def test_missing_status_variants_are_explicit_and_owned_is_excluded() -> None:
+    assert card_is_missing(card("A", 1, "Don't Have"))
+    assert card_is_missing(card("B", 1, "not_owned"))
+    assert card_is_missing(card("C", 1, tags=("dont have",)))
+    assert not card_is_missing(card("D", 1, "owned"))
+    assert not card_is_missing(card("E", 1, "unknown"))
+
+
+def test_zero_and_negative_quantities_do_not_enter_buy_list() -> None:
+    decks = (DeckRecord("1", "First", (card("Zero", 0, "not_owned"), card("Negative", -1, "not_owned"))),)
+    assert aggregate_missing_cards(decks) == ()
