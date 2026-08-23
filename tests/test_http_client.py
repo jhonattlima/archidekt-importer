@@ -60,3 +60,25 @@ def test_auth_error_is_safe() -> None:
     with pytest.raises(ArchidektAuthError, match="fresh signed-in cookie") as error:
         HttpTransport(CookieJar(), opener=Unauthorized(), policy=HttpPolicy(retries=0)).request_json("/private")
     assert "SECRET" not in str(error.value)
+
+
+def test_transport_paces_requests(monkeypatch) -> None:
+    class Successful:
+        def __init__(self):
+            self.calls = 0
+
+        def open(self, request, timeout):
+            self.calls += 1
+            class Response:
+                def read(self):
+                    return b"{}"
+            return Response()
+
+    clock = iter([10.0, 10.1, 10.1])
+    sleeps = []
+    monkeypatch.setattr("archidekt_missing_cards.http_client.time.monotonic", lambda: next(clock))
+    monkeypatch.setattr("archidekt_missing_cards.http_client.time.sleep", sleeps.append)
+    transport = HttpTransport(CookieJar(), opener=Successful(), policy=HttpPolicy(request_interval=0.75))
+    transport.request_json("/one")
+    transport.request_json("/two")
+    assert sleeps == pytest.approx([0.65])

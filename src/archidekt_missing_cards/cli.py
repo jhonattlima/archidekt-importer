@@ -38,7 +38,7 @@ def run_status(config: CliConfig) -> int:
     print(f"Cookie format: {config.cookie_format}")
     print(f"Cookies loaded: {metadata['count']}")
     print("Domains: " + ", ".join(metadata["domains"]))
-    print("Remote session validity will be checked when Archidekt import is implemented in Phase 2.")
+    print("Remote session validity is checked when the authenticated import command runs.")
     if config.verbose:
         print(f"Cookie file: {config.cookie_file}")
     return 0
