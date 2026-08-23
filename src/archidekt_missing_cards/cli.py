@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from .config import CliConfig
 from .client import ArchidektClient
 from .aggregation import aggregate_missing_cards
+from .cache import default_cache_path, load_cache, save_cache
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
 from .models import ImportResult
@@ -25,12 +27,16 @@ def build_parser() -> argparse.ArgumentParser:
     importer.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
     importer.add_argument("--base-url", default="https://archidekt.com", help=argparse.SUPPRESS)
     importer.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    importer.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    importer.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     importer.add_argument("--verbose", action="store_true")
     missing = subparsers.add_parser("missing", help="import decks and print the deduplicated missing-card list")
     missing.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     missing.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
     missing.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
     missing.add_argument("--output", type=Path, metavar="PATH", help="write the report to a local text file")
+    missing.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    missing.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -52,14 +58,27 @@ def run_status(config: CliConfig) -> int:
     return 0
 
 
-def run_import(config: CliConfig, client_factory=ArchidektClient) -> int:
+def _get_import_result(config: CliConfig, cache_file: Path | None, refresh: bool, client_factory=ArchidektClient) -> ImportResult:
+    cache_file = cache_file or default_cache_path(config.owner_username)
+    if cache_file.exists() and not refresh:
+        try:
+            return load_cache(cache_file, config.owner_username)
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            pass
+    cookies = load_netscape_cookies(config.cookie_file)
+    result = client_factory(cookies, base_url=config.base_url, owner_username=config.owner_username).import_account()
+    if result.complete:
+        save_cache(cache_file, result, config.owner_username)
+    return result
+
+
+def run_import(config: CliConfig, cache_file: Path | None = None, refresh: bool = False, client_factory=ArchidektClient) -> int:
     if config.cookie_format != "netscape":
         raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
     warning = check_cookie_file_permissions(config.cookie_file)
     if warning:
         print(warning, file=sys.stderr)
-    cookies = load_netscape_cookies(config.cookie_file)
-    result: ImportResult = client_factory(cookies, base_url=config.base_url, owner_username=config.owner_username).import_account()
+    result = _get_import_result(config, cache_file, refresh, client_factory)
     print(f"Decks imported: {len(result.decks)}")
     print(f"Deck failures: {len(result.failures)}")
     print(f"Requests made: {result.request_count}")
@@ -72,11 +91,10 @@ def run_import(config: CliConfig, client_factory=ArchidektClient) -> int:
     return 0 if result.complete else 4
 
 
-def run_missing(config: CliConfig, output: Path | None = None, client_factory=ArchidektClient) -> int:
+def run_missing(config: CliConfig, output: Path | None = None, cache_file: Path | None = None, refresh: bool = False, client_factory=ArchidektClient) -> int:
     if config.cookie_format != "netscape":
         raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
-    cookies = load_netscape_cookies(config.cookie_file)
-    result: ImportResult = client_factory(cookies, base_url=config.base_url, owner_username=config.owner_username).import_account()
+    result = _get_import_result(config, cache_file, refresh, client_factory)
     cards = aggregate_missing_cards(result.decks)
     lines = [f"Missing cards: {len(cards)} unique / {sum(card.quantity for card in cards)} copies", "", "Quantity\tCard"]
     lines.extend(f"{card.quantity}\t{card.name}" for card in cards)
@@ -96,9 +114,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "status":
             return run_status(CliConfig(args.cookie_file, args.cookie_format, args.verbose))
         if args.command == "import":
-            return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url, args.owner_username))
+            return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url, args.owner_username), args.cache_file, args.refresh)
         if args.command == "missing":
-            return run_missing(CliConfig(args.cookie_file, args.cookie_format, args.verbose, "https://archidekt.com", args.owner_username), args.output)
+            return run_missing(CliConfig(args.cookie_file, args.cookie_format, args.verbose, "https://archidekt.com", args.owner_username), args.output, args.cache_file, args.refresh)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)

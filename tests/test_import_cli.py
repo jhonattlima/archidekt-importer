@@ -23,7 +23,7 @@ class FakeClient:
 
 
 def test_import_reports_partial_result_without_cookie_value(capsys) -> None:
-    result = run_import(CliConfig(FIXTURE), FakeClient)
+    result = run_import(CliConfig(FIXTURE), client_factory=FakeClient)
     captured = capsys.readouterr()
     assert result == 4
     assert "Decks imported: 1" in captured.out

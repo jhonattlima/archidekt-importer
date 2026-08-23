@@ -6,4 +6,5 @@
 reports/
 *.jsonl
 __pycache__/
+*.json.tmp
 .pytest_cache/

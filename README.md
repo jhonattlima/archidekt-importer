@@ -54,6 +54,8 @@ To generate the deduplicated text report:
 python3 -m archidekt_missing_cards missing --cookie-file PATH --output missing-cards.txt
 ```
 
+Normalized deck data is cached under `~/.cache/archidekt-missing-cards/` by profile. Subsequent commands use the cache without contacting Archidekt; add `--refresh` to fetch current data. The cache contains no cookies or raw API responses.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.
