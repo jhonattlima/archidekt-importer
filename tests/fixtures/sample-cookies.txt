@@ -1,0 +1,2 @@
+# Netscape HTTP Cookie File
+.archidekt.com	TRUE	/	TRUE	1893456000	session	SECRET_SENTINEL

@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from .config import CliConfig
+from .cookies import cookie_metadata, load_netscape_cookies
+from .errors import AppError, UnsupportedCookieFormatError
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="archidekt-missing-cards")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    status = subparsers.add_parser("status", help="validate a cookie export locally")
+    status.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    status.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
+    status.add_argument("--verbose", action="store_true")
+    return parser
+
+
+def run_status(config: CliConfig) -> int:
+    if config.cookie_format != "netscape":
+        raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
+    jar = load_netscape_cookies(config.cookie_file)
+    metadata = cookie_metadata(jar)
+    print(f"Cookie format: {config.cookie_format}")
+    print(f"Cookies loaded: {metadata['count']}")
+    print("Domains: " + ", ".join(metadata["domains"]))
+    print("Remote session validity will be checked when Archidekt import is implemented in Phase 2.")
+    if config.verbose:
+        print(f"Cookie file: {config.cookie_file}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "status":
+            return run_status(CliConfig(args.cookie_file, args.cookie_format, args.verbose))
+        parser.error("a command is required")
+    except AppError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return exc.exit_code
+    return 2

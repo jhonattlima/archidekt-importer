@@ -1,0 +1,28 @@
+class AppError(Exception):
+    """A safe, user-facing application error."""
+
+    exit_code = 3
+
+
+class CookieFileError(AppError):
+    """The cookie file cannot be read or parsed."""
+
+
+class CookieFileMissingError(CookieFileError):
+    pass
+
+
+class CookieFileUnreadableError(CookieFileError):
+    pass
+
+
+class CookieFileMalformedError(CookieFileError):
+    pass
+
+
+class CookieFileEmptyError(CookieFileError):
+    pass
+
+
+class UnsupportedCookieFormatError(AppError):
+    pass

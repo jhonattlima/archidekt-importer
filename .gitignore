@@ -1,0 +1,9 @@
+*.cookies.txt
+*.cookie.txt
+.env
+.archidekt/
+.cache/
+reports/
+*.jsonl
+__pycache__/
+.pytest_cache/
