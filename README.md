@@ -56,6 +56,16 @@ python3 -m archidekt_missing_cards missing --cookie-file PATH --output missing-c
 
 Normalized deck data is cached under `~/.cache/archidekt-missing-cards/` by profile. Subsequent commands use the cache without contacting Archidekt; add `--refresh` to fetch current data. The cache contains no cookies or raw API responses.
 
+Cache and analysis operations:
+
+```text
+python3 -m archidekt_missing_cards update-cache --cookie-file PATH
+python3 -m archidekt_missing_cards missing --cookie-file PATH
+python3 -m archidekt_missing_cards issues --cookie-file PATH
+```
+
+`issues` reports cards that are red/missing in one deck but green/Have or cyan/Getting in another.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.

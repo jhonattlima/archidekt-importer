@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import CliConfig
 from .client import ArchidektClient
-from .aggregation import aggregate_missing_cards
+from .aggregation import aggregate_missing_cards, find_card_issues
 from .cache import default_cache_path, load_cache, save_cache
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
@@ -37,6 +37,15 @@ def build_parser() -> argparse.ArgumentParser:
     missing.add_argument("--output", type=Path, metavar="PATH", help="write the report to a local text file")
     missing.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     missing.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
+    updater = subparsers.add_parser("update-cache", help="refresh the normalized local cache from Archidekt")
+    updater.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    updater.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    updater.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    issues = subparsers.add_parser("issues", help="show contradictory Have/Getting and missing tags")
+    issues.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    issues.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    issues.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
+    issues.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -107,6 +116,27 @@ def run_missing(config: CliConfig, output: Path | None = None, cache_file: Path 
     return 0 if result.complete else 4
 
 
+def run_update_cache(config: CliConfig, cache_file: Path | None = None, client_factory=ArchidektClient) -> int:
+    result = _get_import_result(config, cache_file, True, client_factory)
+    print(f"Cache updated: {len(result.decks)} decks")
+    return 0 if result.complete else 4
+
+
+def run_issues(config: CliConfig, cache_file: Path | None = None, refresh: bool = False, client_factory=ArchidektClient) -> int:
+    result = _get_import_result(config, cache_file, refresh, client_factory)
+    issues = find_card_issues(result.decks)
+    print(f"Issues: {len(issues)} cards")
+    for issue in issues:
+        print(issue.name)
+        if issue.missing_decks:
+            print("  missing: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
+        if issue.have_decks:
+            print("  have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.have_decks))
+        if issue.getting_decks:
+            print("  getting: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.getting_decks))
+    return 0 if result.complete else 4
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -117,6 +147,10 @@ def main(argv: list[str] | None = None) -> int:
             return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url, args.owner_username), args.cache_file, args.refresh)
         if args.command == "missing":
             return run_missing(CliConfig(args.cookie_file, args.cookie_format, args.verbose, "https://archidekt.com", args.owner_username), args.output, args.cache_file, args.refresh)
+        if args.command == "update-cache":
+            return run_update_cache(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file)
+        if args.command == "issues":
+            return run_issues(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)

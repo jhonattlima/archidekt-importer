@@ -20,6 +20,14 @@ class MissingCard:
     contributions: tuple[MissingCardContribution, ...]
 
 
+@dataclass(frozen=True)
+class CardIssue:
+    name: str
+    missing_decks: tuple[MissingCardContribution, ...]
+    have_decks: tuple[MissingCardContribution, ...]
+    getting_decks: tuple[MissingCardContribution, ...]
+
+
 def _status_key(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
@@ -34,6 +42,37 @@ def card_is_missing(card: CardRecord) -> bool:
         values.append(card.ownership_status)
     values.extend(card.tags)
     return any(_status_key(value) in {"don t have", "dont have", "not owned", "not own", "not have"} for value in values)
+
+
+def card_state(card: CardRecord) -> str:
+    color = card.color_tag.casefold() if card.color_tag else None
+    if color == "#f47373":
+        return "missing"
+    if color == "#37d67a":
+        return "have"
+    if color == "#2ccce4":
+        return "getting"
+    if color == "#656565":
+        return "default"
+    return "missing" if card_is_missing(card) else "unknown"
+
+
+def find_card_issues(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[CardIssue, ...]:
+    states: dict[str, dict[str, list[MissingCardContribution]]] = {}
+    display_names: dict[str, str] = {}
+    for deck in decks:
+        for card in deck.cards:
+            state = card_state(card)
+            if state not in {"missing", "have", "getting"} or card.quantity <= 0:
+                continue
+            key = card.name.casefold().strip()
+            display_names.setdefault(key, card.name)
+            states.setdefault(key, {}).setdefault(state, []).append(MissingCardContribution(deck.deck_id, deck.name, card.quantity))
+    issues = []
+    for key, by_state in states.items():
+        if "missing" in by_state and ("have" in by_state or "getting" in by_state):
+            issues.append(CardIssue(display_names[key], tuple(by_state.get("missing", ())), tuple(by_state.get("have", ())), tuple(by_state.get("getting", ()))))
+    return tuple(sorted(issues, key=lambda issue: issue.name.casefold()))
 
 
 def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[MissingCard, ...]:

@@ -1,4 +1,4 @@
-from archidekt_missing_cards.aggregation import aggregate_missing_cards, card_is_missing
+from archidekt_missing_cards.aggregation import aggregate_missing_cards, card_is_missing, find_card_issues
 from archidekt_missing_cards.models import CardRecord, DeckRecord
 
 
@@ -35,3 +35,17 @@ def test_color_tag_is_authoritative_for_have_getting_and_missing() -> None:
 def test_zero_and_negative_quantities_do_not_enter_buy_list() -> None:
     decks = (DeckRecord("1", "First", (card("Zero", 0, "not_owned"), card("Negative", -1, "not_owned"))),)
     assert aggregate_missing_cards(decks) == ()
+
+
+def test_finds_cross_deck_missing_status_issues() -> None:
+    decks = (
+        DeckRecord("1", "Missing Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#F47373"),)),
+        DeckRecord("2", "Have Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#37D67A"),)),
+        DeckRecord("3", "Getting Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#2CCCE4"),)),
+    )
+    issues = find_card_issues(decks)
+    assert len(issues) == 1
+    assert issues[0].name == "Sol Ring"
+    assert issues[0].missing_decks[0].deck_name == "Missing Deck"
+    assert issues[0].have_decks[0].deck_name == "Have Deck"
+    assert issues[0].getting_decks[0].deck_name == "Getting Deck"
