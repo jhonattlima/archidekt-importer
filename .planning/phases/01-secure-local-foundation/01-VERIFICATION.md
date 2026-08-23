@@ -1,6 +1,6 @@
 ---
 phase: 1
-status: human_needed
+status: passed
 verified: 2026-08-23
 ---
 
@@ -17,18 +17,11 @@ verified: 2026-08-23
 | Redaction helpers | PASS | Direct assertions for cookie and authorization values |
 | Python compilation | PASS | `python3 -m compileall -q src` |
 | Git secret ignore | PASS | `git check-ignore -v example.cookies.txt` |
-| Pytest suite | NOT RUN | `pytest` is not installed in this environment |
+| Pytest suite | PASS | `PYTHONPATH=src python3 -m pytest -q` — 7 passed |
 
 ## Human/Environment Follow-up
 
-Install the development test runner and execute:
-
-```text
-python3 -m pip install pytest
-PYTHONPATH=src python3 -m pytest -q
-```
-
-Until that command passes, the phase remains `human_needed` rather than fully verified. No Archidekt cookie was needed for this phase.
+No follow-up is required for Phase 1. No Archidekt cookie was needed for this phase.
 
 ## Requirement Assessment
 
