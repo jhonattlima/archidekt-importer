@@ -7,6 +7,7 @@ from pathlib import Path
 from .config import CliConfig
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
+from .permissions import check_cookie_file_permissions
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -22,6 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
 def run_status(config: CliConfig) -> int:
     if config.cookie_format != "netscape":
         raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
+    warning = check_cookie_file_permissions(config.cookie_file)
+    if warning:
+        print(warning, file=sys.stderr)
     jar = load_netscape_cookies(config.cookie_file)
     metadata = cookie_metadata(jar)
     print(f"Cookie format: {config.cookie_format}")
