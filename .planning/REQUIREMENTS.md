@@ -7,10 +7,10 @@
 
 ### Authentication and Privacy
 
-- [ ] **AUTH-01**: User can provide an exported Archidekt cookie file to the local app.
-- [ ] **AUTH-02**: App does not require or persist the user's Archidekt password.
-- [ ] **AUTH-03**: App rejects missing, unreadable, or expired sessions with a useful remediation message.
-- [ ] **AUTH-04**: Cookie files and cookie values are excluded from Git, logs, and normal report output.
+- [x] **AUTH-01**: User can provide an exported Archidekt cookie file to the local app.
+- [x] **AUTH-02**: App does not require or persist the user's Archidekt password.
+- [x] **AUTH-03**: App rejects missing, unreadable, or expired sessions with a useful remediation message.
+- [x] **AUTH-04**: Cookie files and cookie values are excluded from Git, logs, and normal report output.
 
 ### Deck Import
 
@@ -59,10 +59,10 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
-| AUTH-04 | Phase 1 | Pending |
+| AUTH-01 | Phase 1 | Complete |
+| AUTH-02 | Phase 1 | Complete |
+| AUTH-03 | Phase 1 | Complete |
+| AUTH-04 | Phase 1 | Complete |
 | DECK-01 | Phase 2 | Pending |
 | DECK-02 | Phase 2 | Pending |
 | DECK-03 | Phase 2 | Pending |
@@ -77,6 +77,7 @@
 | REPORT-04 | Phase 4 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 16 total
 - Mapped to phases: 16
 - Unmapped: 0 ✓

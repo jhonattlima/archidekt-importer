@@ -24,16 +24,20 @@ The project moves from a secure local session setup to reliable Archidekt accoun
   2. Valid and invalid cookie files produce distinct, actionable outcomes.
   3. Cookie values never appear in logs, errors, reports, or tracked files.
 
-**Plans**: 2 plans
+**Plans**: 2/2 plans executed
 
 Plans:
+
+- [x] 01-01-PLAN.md
+- [x] 01-02-PLAN.md
+
 **Wave 1**
 
-- [ ] 01-01: Scaffold Python package, CLI configuration, and secure cookie loader.
+- [x] 01-01: Scaffold Python package, CLI configuration, and secure cookie loader.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 01-02: Add error model, redaction rules, fixtures, and foundation tests.
+- [x] 01-02: Add error model, redaction rules, fixtures, and foundation tests.
 
 ### Phase 2: Archidekt Account Import
 
@@ -99,7 +103,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Secure Local Foundation | 0/2 | Not started | - |
+| 1. Secure Local Foundation | 2/2 | In Progress|  |
 | 2. Archidekt Account Import | 0/2 | Not started | - |
 | 3. Missing-Card Aggregation | 0/2 | Not started | - |
 | 4. Buy-List Reporting | 0/2 | Not started | - |
