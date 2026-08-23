@@ -7,7 +7,7 @@ The project moves from a secure local session setup to reliable Archidekt accoun
 ## Phases
 
 - [x] **Phase 1: Secure Local Foundation** - Create the Python CLI, cookie loading, configuration, and safe error/logging foundations. (completed 2026-08-23)
-- [ ] **Phase 2: Archidekt Account Import** - Retrieve all authenticated decks and their card/status data with resilient parsing.
+- [x] **Phase 2: Archidekt Account Import** - Retrieve all authenticated decks and their card/status data with resilient parsing. (completed 2026-08-23)
 - [ ] **Phase 3: Missing-Card Aggregation** - Detect “Don’t Have” cards and aggregate quantities with deck provenance.
 - [ ] **Phase 4: Buy-List Reporting** - Deliver readable and JSON reports, documentation, and end-to-end verification.
 
@@ -117,6 +117,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Secure Local Foundation | 2/2 | Complete   | 2026-08-23 |
-| 2. Archidekt Account Import | 3/3 | Human verification pending |  |
+| 2. Archidekt Account Import | 3/3 | Complete | 2026-08-23 |
 | 3. Missing-Card Aggregation | 0/2 | Not started | - |
 | 4. Buy-List Reporting | 0/2 | Not started | - |

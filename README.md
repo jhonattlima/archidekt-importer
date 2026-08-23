@@ -44,6 +44,8 @@ python3 -m archidekt_missing_cards import --cookie-file PATH
 
 The command requests every deck visible to the signed-in account, including private or unlisted decks available through that session. It reports the number of imported decks, failures, and requests. A complete import exits `0`; a partial import exits `4` so scripts cannot mistake an incomplete result for a complete one.
 
+The default profile filter is `jhonattlima@gmail.com`. Override it with `--owner-username` when using another Archidekt profile.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.

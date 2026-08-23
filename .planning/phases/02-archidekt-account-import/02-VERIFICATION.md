@@ -1,7 +1,7 @@
 ---
 phase: 02-archidekt-account-import
 verified: 2026-08-23
-status: human_needed
+status: passed
 ---
 
 # Phase 2 Verification
@@ -22,4 +22,4 @@ status: human_needed
 
 ## Human-needed check
 
-No exported Archidekt cookie was available in this execution, so a real authenticated account smoke test remains outstanding. Run the documented import command with a locally stored cookie export before relying on live API compatibility.
+Live authenticated smoke test completed with the user’s local cookie export: profile-filtered import returned 13 decks, 0 failures, and 14 requests. No cookie values or raw payloads were printed or persisted.

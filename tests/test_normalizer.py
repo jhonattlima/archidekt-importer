@@ -29,6 +29,14 @@ def test_normalizes_alternate_card_nesting() -> None:
     assert deck.cards[0].categories[0].name == "Ramp"
 
 
+def test_normalizes_live_archidekt_card_shape() -> None:
+    payload = {"id": 9, "name": "Live", "cards": [{"card": {"displayName": "Live Card", "owned": False}, "quantity": 1, "categories": ["Main"]}]}
+    deck = normalize_deck_payload(payload, descriptor=DeckDescriptor("9", "Live"))
+    assert deck.cards[0].name == "Live Card"
+    assert deck.cards[0].ownership_status == "not_owned"
+    assert deck.cards[0].categories[0].name == "Main"
+
+
 def test_rejects_missing_quantity() -> None:
     payload = {"id": 7, "name": "Bad", "cards": [{"name": "Sol Ring"}]}
     with pytest.raises(ArchidektSchemaError, match="quantity"):

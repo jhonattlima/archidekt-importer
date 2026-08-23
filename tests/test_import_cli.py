@@ -9,9 +9,10 @@ FIXTURE = Path(__file__).parent / "fixtures" / "sample-cookies.txt"
 
 
 class FakeClient:
-    def __init__(self, cookies, base_url):
+    def __init__(self, cookies, base_url, owner_username):
         self.cookies = cookies
         self.base_url = base_url
+        self.owner_username = owner_username
 
     def import_account(self):
         return ImportResult(

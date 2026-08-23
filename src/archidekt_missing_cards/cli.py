@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     importer.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     importer.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
     importer.add_argument("--base-url", default="https://archidekt.com", help=argparse.SUPPRESS)
+    importer.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
     importer.add_argument("--verbose", action="store_true")
     return parser
 
@@ -51,7 +52,7 @@ def run_import(config: CliConfig, client_factory=ArchidektClient) -> int:
     if warning:
         print(warning, file=sys.stderr)
     cookies = load_netscape_cookies(config.cookie_file)
-    result: ImportResult = client_factory(cookies, base_url=config.base_url).import_account()
+    result: ImportResult = client_factory(cookies, base_url=config.base_url, owner_username=config.owner_username).import_account()
     print(f"Decks imported: {len(result.decks)}")
     print(f"Deck failures: {len(result.failures)}")
     print(f"Requests made: {result.request_count}")
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "status":
             return run_status(CliConfig(args.cookie_file, args.cookie_format, args.verbose))
         if args.command == "import":
-            return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url))
+            return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url, args.owner_username))
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)

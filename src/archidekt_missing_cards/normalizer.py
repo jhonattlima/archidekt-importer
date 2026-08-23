@@ -34,7 +34,9 @@ def _categories(value) -> tuple[CategoryRecord, ...]:
 
 def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
     source = payload.get("card") if isinstance(payload.get("card"), Mapping) else payload
-    name = _field(source, "name", "cardName", "title")
+    if isinstance(source.get("oracleCard"), Mapping):
+        source = {**source, **source["oracleCard"]}
+    name = _field(source, "name", "cardName", "title", "displayName")
     if not name:
         raise ArchidektSchemaError(f"deck {deck_id}: card.name is required")
     quantity = _field(payload, "quantity", "qty", "count")
@@ -47,6 +49,8 @@ def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
     if quantity < 0:
         raise ArchidektSchemaError(f"deck {deck_id}: card.quantity cannot be negative")
     status = _field(payload, "ownershipStatus", "status", "collectionStatus", "tag")
+    if status is None and "owned" in source:
+        status = "owned" if source["owned"] else "not_owned"
     tags = _field(payload, "tags", "colorTags") or ()
     if isinstance(tags, str):
         tags = (tags,)

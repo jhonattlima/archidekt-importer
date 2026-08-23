@@ -31,9 +31,10 @@ def _page_items(payload: object) -> tuple[list[dict], object, bool]:
 
 
 class ArchidektClient:
-    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", transport: HttpTransport | None = None, max_pages: int = 100):
+    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", transport: HttpTransport | None = None, max_pages: int = 100, owner_username: str | None = None):
         self.transport = transport or HttpTransport(cookies, base_url)
         self.max_pages = max_pages
+        self.owner_username = owner_username
 
     def list_decks(self) -> tuple[list[DeckDescriptor], int, list[str]]:
         descriptors: list[DeckDescriptor] = []
@@ -43,7 +44,11 @@ class ArchidektClient:
         token: object = None
         requests = 0
         for _page in range(self.max_pages):
-            params = {} if token is None else {"cursor": str(token)}
+            params = {}
+            if self.owner_username:
+                params["ownerUsername"] = self.owner_username
+            if token is not None:
+                params["cursor"] = str(token)
             payload = self.transport.request_json("/api/decks/v3/", params=params)
             requests += 1
             items, next_token, complete = _page_items(payload)
