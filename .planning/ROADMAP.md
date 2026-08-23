@@ -51,16 +51,25 @@ Plans:
   3. Each imported deck exposes normalized identity, name, and card records.
   4. A failed deck is reported with its identity and reason while other decks remain inspectable.
 
-**Plans**: 2 plans
+**Plans**: 3/3 plans executed
 
 Plans:
+
+- [x] 02-01-PLAN.md
+- [x] 02-02-PLAN.md
+- [x] 02-03-PLAN.md
+
 **Wave 1**
 
-- [ ] 02-01: Implement Archidekt HTTP client, endpoint strategy, pagination, and retries.
+- [x] 02-01: Implement Archidekt HTTP client, endpoint strategy, pagination, and retries.
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 02-02: Implement response normalization with representative API fixtures and tests.
+- [x] 02-02: Implement response normalization with representative API fixtures and tests.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
+- [x] 02-03: Add the authenticated import CLI command and partial-import reporting.
 
 ### Phase 3: Missing-Card Aggregation
 
@@ -108,6 +117,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Secure Local Foundation | 2/2 | Complete   | 2026-08-23 |
-| 2. Archidekt Account Import | 0/2 | Not started | - |
+| 2. Archidekt Account Import | 3/3 | Human verification pending |  |
 | 3. Missing-Card Aggregation | 0/2 | Not started | - |
 | 4. Buy-List Reporting | 0/2 | Not started | - |

@@ -14,10 +14,10 @@
 
 ### Deck Import
 
-- [ ] **DECK-01**: App retrieves all decks visible to the authenticated user.
-- [ ] **DECK-02**: App handles pagination or equivalent multi-request deck retrieval.
-- [ ] **DECK-03**: App retrieves the card/status data for each imported deck.
-- [ ] **DECK-04**: App reports partial failures with the affected deck and reason instead of silently dropping it.
+- [x] **DECK-01**: App retrieves all decks visible to the authenticated user.
+- [x] **DECK-02**: App handles pagination or equivalent multi-request deck retrieval.
+- [x] **DECK-03**: App retrieves the card/status data for each imported deck.
+- [x] **DECK-04**: App reports partial failures with the affected deck and reason instead of silently dropping it.
 
 ### Missing-Card Detection
 
@@ -63,10 +63,10 @@
 | AUTH-02 | Phase 1 | Complete |
 | AUTH-03 | Phase 1 | Complete |
 | AUTH-04 | Phase 1 | Complete |
-| DECK-01 | Phase 2 | Pending |
-| DECK-02 | Phase 2 | Pending |
-| DECK-03 | Phase 2 | Pending |
-| DECK-04 | Phase 2 | Pending |
+| DECK-01 | Phase 2 | Complete |
+| DECK-02 | Phase 2 | Complete |
+| DECK-03 | Phase 2 | Complete |
+| DECK-04 | Phase 2 | Complete |
 | CARD-01 | Phase 3 | Pending |
 | CARD-02 | Phase 3 | Pending |
 | CARD-03 | Phase 3 | Pending |
