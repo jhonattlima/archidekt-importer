@@ -7,3 +7,4 @@ class CliConfig:
     cookie_file: Path
     cookie_format: str = "netscape"
     verbose: bool = False
+    base_url: str = "https://archidekt.com"

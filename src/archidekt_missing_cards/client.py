@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from http.cookiejar import CookieJar
 
-from .errors import ArchidektSchemaError
+from .errors import ArchidektAuthError, ArchidektSchemaError
 from .http_client import HttpTransport
 from .models import DeckRecord, ImportFailure, ImportResult
 from .normalizer import normalize_deck_payload
@@ -77,6 +77,8 @@ class ArchidektClient:
                 request_count += 1
                 imported.append(normalize_deck_payload(payload, descriptor=descriptor))
             except Exception as exc:
+                if isinstance(exc, ArchidektAuthError):
+                    raise
                 if isinstance(exc, (ArchidektSchemaError,)):
                     category = "schema"
                 else:

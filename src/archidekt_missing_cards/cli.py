@@ -5,8 +5,10 @@ import sys
 from pathlib import Path
 
 from .config import CliConfig
+from .client import ArchidektClient
 from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
+from .models import ImportResult
 from .permissions import check_cookie_file_permissions
 
 
@@ -17,6 +19,11 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     status.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
     status.add_argument("--verbose", action="store_true")
+    importer = subparsers.add_parser("import", help="import all account-visible decks")
+    importer.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
+    importer.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
+    importer.add_argument("--base-url", default="https://archidekt.com", help=argparse.SUPPRESS)
+    importer.add_argument("--verbose", action="store_true")
     return parser
 
 
@@ -37,12 +44,34 @@ def run_status(config: CliConfig) -> int:
     return 0
 
 
+def run_import(config: CliConfig, client_factory=ArchidektClient) -> int:
+    if config.cookie_format != "netscape":
+        raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
+    warning = check_cookie_file_permissions(config.cookie_file)
+    if warning:
+        print(warning, file=sys.stderr)
+    cookies = load_netscape_cookies(config.cookie_file)
+    result: ImportResult = client_factory(cookies, base_url=config.base_url).import_account()
+    print(f"Decks imported: {len(result.decks)}")
+    print(f"Deck failures: {len(result.failures)}")
+    print(f"Requests made: {result.request_count}")
+    for failure in result.failures:
+        print(f"Failure [{failure.stage}/{failure.category}] {failure.deck_id} {failure.deck_name}: {failure.message}", file=sys.stderr)
+    for warning in result.warnings:
+        print(f"Warning: {warning}", file=sys.stderr)
+    if config.verbose:
+        print(f"Import complete: {result.complete}")
+    return 0 if result.complete else 4
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         if args.command == "status":
             return run_status(CliConfig(args.cookie_file, args.cookie_format, args.verbose))
+        if args.command == "import":
+            return run_import(CliConfig(args.cookie_file, args.cookie_format, args.verbose, args.base_url))
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)

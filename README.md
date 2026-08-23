@@ -24,7 +24,7 @@ Run:
 python3 -m archidekt_missing_cards status --cookie-file PATH
 ```
 
-The status command checks the file format and prints only the cookie count and domains. It does not contact Archidekt yet. Remote session validity will be checked in Phase 2.
+The status command checks the file format and prints only the cookie count and domains. It does not contact Archidekt. Remote session validity is checked when the authenticated import command runs.
 
 ## Privacy
 
@@ -32,4 +32,22 @@ Cookie values are loaded into memory only. They are not written to a transformed
 
 ## Known Limitation
 
-Phase 1 can confirm that a Netscape export is readable and contains cookies, but it cannot tell whether the session has expired. The authenticated Archidekt request in Phase 2 will provide that confirmation.
+The importer currently retrieves and normalizes deck/card data for the missing-card aggregation phase; it does not yet print the final consolidated buy list.
+
+## Importing All Decks
+
+Run the authenticated account import with:
+
+```text
+python3 -m archidekt_missing_cards import --cookie-file PATH
+```
+
+The command requests every deck visible to the signed-in account, including private or unlisted decks available through that session. It reports the number of imported decks, failures, and requests. A complete import exits `0`; a partial import exits `4` so scripts cannot mistake an incomplete result for a complete one.
+
+## Partial Imports
+
+If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.
+
+## Archidekt API Compatibility
+
+Archidekt does not provide a stable public API contract for this workflow. Endpoint assumptions are isolated in the client, bounded retries protect against transient failures, and normalized records discard raw responses. Private/unlisted access depends on the exported signed-in session. Cookies and raw authenticated responses are not persisted.
