@@ -1,0 +1,68 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from .errors import ArchidektSchemaError
+from .models import CardRecord, CategoryRecord, DeckRecord
+
+
+def _field(payload: Mapping, *names: str):
+    for name in names:
+        if name in payload:
+            return payload[name]
+    return None
+
+
+def _categories(value) -> tuple[CategoryRecord, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, list):
+        raise ArchidektSchemaError("card.categories must be a list")
+    result = []
+    for item in value:
+        if isinstance(item, str):
+            result.append(CategoryRecord(item))
+        elif isinstance(item, Mapping):
+            name = _field(item, "name", "label", "category")
+            if not name:
+                raise ArchidektSchemaError("card.categories[].name is required")
+            result.append(CategoryRecord(str(name), bool(_field(item, "included", "inDeck") is not False)))
+        else:
+            raise ArchidektSchemaError("card.categories[] has an unsupported shape")
+    return tuple(result)
+
+
+def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
+    source = payload.get("card") if isinstance(payload.get("card"), Mapping) else payload
+    name = _field(source, "name", "cardName", "title")
+    if not name:
+        raise ArchidektSchemaError(f"deck {deck_id}: card.name is required")
+    quantity = _field(payload, "quantity", "qty", "count")
+    if quantity is None:
+        quantity = _field(source, "quantity", "qty", "count")
+    try:
+        quantity = int(quantity)
+    except (TypeError, ValueError) as exc:
+        raise ArchidektSchemaError(f"deck {deck_id}: card.quantity must be numeric") from exc
+    if quantity < 0:
+        raise ArchidektSchemaError(f"deck {deck_id}: card.quantity cannot be negative")
+    status = _field(payload, "ownershipStatus", "status", "collectionStatus", "tag")
+    tags = _field(payload, "tags", "colorTags") or ()
+    if isinstance(tags, str):
+        tags = (tags,)
+    if not isinstance(tags, (list, tuple)):
+        raise ArchidektSchemaError(f"deck {deck_id}: card.tags must be a list")
+    return CardRecord(str(_field(source, "id", "cardId")) if _field(source, "id", "cardId") is not None else None, str(name), quantity, _categories(_field(payload, "categories", "categoryTags") or _field(source, "categories")), str(status) if status is not None else None, tuple(str(tag) for tag in tags))
+
+
+def normalize_deck_payload(payload: Mapping, *, descriptor) -> DeckRecord:
+    if not isinstance(payload, Mapping):
+        raise ArchidektSchemaError(f"deck {descriptor.deck_id}: detail payload is not an object")
+    deck_id = str(_field(payload, "id", "deckId") or descriptor.deck_id)
+    cards = _field(payload, "cards", "deckCards", "entries")
+    if isinstance(cards, Mapping):
+        cards = cards.get("results", cards.get("data"))
+    if not isinstance(cards, list):
+        raise ArchidektSchemaError(f"deck {deck_id}: cards is missing or not a list")
+    normalized = tuple(normalize_card_payload(card, deck_id=deck_id) for card in cards)
+    return DeckRecord(deck_id, str(_field(payload, "name", "title") or descriptor.name), normalized, _field(payload, "url", "sourceUrl") or descriptor.source_url, _field(payload, "visibility") or descriptor.visibility)

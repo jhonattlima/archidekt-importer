@@ -5,6 +5,8 @@ from http.cookiejar import CookieJar
 
 from .errors import ArchidektSchemaError
 from .http_client import HttpTransport
+from .models import DeckRecord, ImportFailure, ImportResult
+from .normalizer import normalize_deck_payload
 
 
 @dataclass(frozen=True)
@@ -64,3 +66,20 @@ class ArchidektClient:
             seen_tokens.add(token_key)
             token = next_token
         raise ArchidektSchemaError(f"Archidekt deck list exceeded the {self.max_pages}-page safety limit")
+
+    def import_account(self) -> ImportResult:
+        descriptors, request_count, warnings = self.list_decks()
+        imported: list[DeckRecord] = []
+        failures: list[ImportFailure] = []
+        for descriptor in descriptors:
+            try:
+                payload = self.transport.request_json(f"/api/decks/{descriptor.deck_id}/")
+                request_count += 1
+                imported.append(normalize_deck_payload(payload, descriptor=descriptor))
+            except Exception as exc:
+                if isinstance(exc, (ArchidektSchemaError,)):
+                    category = "schema"
+                else:
+                    category = "request"
+                failures.append(ImportFailure(descriptor.deck_id, descriptor.name, "cards", category, str(exc)))
+        return ImportResult(tuple(imported), tuple(failures), request_count, tuple(warnings))

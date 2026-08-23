@@ -1,0 +1,13 @@
+{
+  "id": 101,
+  "name": "First Deck",
+  "cards": [
+    {
+      "card": {"id": 55, "name": "Counterspell"},
+      "quantity": 2,
+      "categories": [{"name": "Mainboard", "included": true}],
+      "ownershipStatus": "Don't Have",
+      "tags": ["blue"]
+    }
+  ]
+}
