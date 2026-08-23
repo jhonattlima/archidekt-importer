@@ -46,7 +46,7 @@ The command requests every deck visible to the signed-in account, including priv
 
 The default profile filter is `jhonattlima@gmail.com`. Override it with `--owner-username` when using another Archidekt profile.
 
-For missing-card detection, the importer uses Archidekt color tags: `#37D67A` means Have, `#2CCCE4` means Getting (already owned elsewhere), and `#F47373` means Do Not Have.
+For missing-card detection, the importer uses Archidekt color tags: `#37D67A` means Have, `#2CCCE4` means Getting (already owned elsewhere), `#F47373` means Do Not Have, and the gray `#656565` Default tag means not yet classified and is excluded.
 
 To generate the deduplicated text report:
 

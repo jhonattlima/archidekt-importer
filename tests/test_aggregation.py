@@ -27,6 +27,7 @@ def test_missing_status_variants_are_explicit_and_owned_is_excluded() -> None:
 def test_color_tag_is_authoritative_for_have_getting_and_missing() -> None:
     assert not card_is_missing(CardRecord(None, "Have", 1, color_tag="#37D67A"))
     assert not card_is_missing(CardRecord(None, "Getting", 1, color_tag="#2CCCE4"))
+    assert not card_is_missing(CardRecord(None, "Untaged", 1, color_tag="#656565"))
     assert card_is_missing(CardRecord(None, "Missing", 1, color_tag="#F47373"))
 
 

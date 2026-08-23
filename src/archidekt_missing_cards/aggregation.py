@@ -26,6 +26,8 @@ def _status_key(value: str) -> str:
 
 def card_is_missing(card: CardRecord) -> bool:
     if card.color_tag is not None:
+        if card.color_tag.casefold() == "#656565":
+            return False
         return card.color_tag.casefold() == "#f47373"
     values = []
     if card.ownership_status is not None:
