@@ -26,3 +26,23 @@ class CookieFileEmptyError(CookieFileError):
 
 class UnsupportedCookieFormatError(AppError):
     pass
+
+
+class ArchidektError(AppError):
+    """Safe base error for remote Archidekt operations."""
+
+
+class ArchidektAuthError(ArchidektError):
+    pass
+
+
+class ArchidektNetworkError(ArchidektError):
+    pass
+
+
+class ArchidektRateLimitError(ArchidektNetworkError):
+    pass
+
+
+class ArchidektSchemaError(ArchidektError):
+    pass

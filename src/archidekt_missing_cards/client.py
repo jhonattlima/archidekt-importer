@@ -1,9 +1,66 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
 from http.cookiejar import CookieJar
-from typing import Protocol
+
+from .errors import ArchidektSchemaError
+from .http_client import HttpTransport
 
 
-class ArchidektClient(Protocol):
-    """Future authenticated Archidekt client boundary."""
+@dataclass(frozen=True)
+class DeckDescriptor:
+    deck_id: str
+    name: str
+    source_url: str | None = None
+    visibility: str | None = None
 
-    def __init__(self, cookies: CookieJar) -> None:  # pragma: no cover
-        ...
+
+def _page_items(payload: object) -> tuple[list[dict], object, bool]:
+    if isinstance(payload, list):
+        return payload, None, True
+    if not isinstance(payload, dict):
+        raise ArchidektSchemaError("Archidekt deck list has an unsupported top-level shape")
+    items = payload.get("results", payload.get("data", payload.get("decks")))
+    if not isinstance(items, list):
+        raise ArchidektSchemaError("Archidekt deck list is missing an item list")
+    next_token = payload.get("next") or payload.get("nextCursor") or payload.get("next_cursor")
+    complete = payload.get("hasMore") is False or payload.get("has_more") is False or (next_token is None and not payload.get("hasMore", payload.get("has_more", False)))
+    return items, next_token, complete
+
+
+class ArchidektClient:
+    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", transport: HttpTransport | None = None, max_pages: int = 100):
+        self.transport = transport or HttpTransport(cookies, base_url)
+        self.max_pages = max_pages
+
+    def list_decks(self) -> tuple[list[DeckDescriptor], int, list[str]]:
+        descriptors: list[DeckDescriptor] = []
+        seen_ids: set[str] = set()
+        seen_tokens: set[str] = set()
+        warnings: list[str] = []
+        token: object = None
+        requests = 0
+        for _page in range(self.max_pages):
+            params = {} if token is None else {"cursor": str(token)}
+            payload = self.transport.request_json("/api/decks/v3/", params=params)
+            requests += 1
+            items, next_token, complete = _page_items(payload)
+            for item in items:
+                if not isinstance(item, dict) or item.get("id") is None:
+                    raise ArchidektSchemaError("Archidekt deck list contains an item without id")
+                deck_id = str(item["id"])
+                if deck_id in seen_ids:
+                    warnings.append(f"duplicate deck id skipped: {deck_id}")
+                    continue
+                seen_ids.add(deck_id)
+                descriptors.append(DeckDescriptor(deck_id, str(item.get("name") or f"Deck {deck_id}"), item.get("url"), item.get("visibility")))
+            if complete:
+                return descriptors, requests, warnings
+            if next_token is None:
+                raise ArchidektSchemaError("Archidekt deck list has no continuation token")
+            token_key = str(next_token)
+            if token_key in seen_tokens:
+                raise ArchidektSchemaError("Archidekt deck list repeated a continuation token")
+            seen_tokens.add(token_key)
+            token = next_token
+        raise ArchidektSchemaError(f"Archidekt deck list exceeded the {self.max_pages}-page safety limit")

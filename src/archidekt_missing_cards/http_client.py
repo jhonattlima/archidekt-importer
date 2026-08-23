@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass
+from http.cookiejar import CookieJar
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+from .errors import ArchidektAuthError, ArchidektNetworkError, ArchidektRateLimitError, ArchidektSchemaError
+
+
+@dataclass(frozen=True)
+class HttpPolicy:
+    timeout: float = 20.0
+    retries: int = 2
+    retry_delay: float = 0.2
+
+
+class HttpTransport:
+    def __init__(self, cookies: CookieJar, base_url: str = "https://archidekt.com", policy: HttpPolicy | None = None, opener=None):
+        self.cookies = cookies
+        self.base_url = base_url.rstrip("/") + "/"
+        self.policy = policy or HttpPolicy()
+        self.opener = opener or build_opener(HTTPCookieProcessor(cookies))
+
+    def request_json(self, path: str, *, params: dict[str, str | int] | None = None) -> object:
+        url = urljoin(self.base_url, path.lstrip("/"))
+        if params:
+            url += "?" + urlencode(params)
+        safe_path = urlsplit(url).path
+        for attempt in range(self.policy.retries + 1):
+            request = Request(url, method="GET", headers={"Accept": "application/json", "User-Agent": "archidekt-missing-cards/0.1"})
+            try:
+                response = self.opener.open(request, timeout=self.policy.timeout)
+                try:
+                    return json.loads(response.read().decode("utf-8"))
+                except (UnicodeError, json.JSONDecodeError) as exc:
+                    raise ArchidektSchemaError(f"Archidekt returned invalid JSON for {safe_path}") from exc
+            except HTTPError as exc:
+                if exc.code in (401, 403):
+                    raise ArchidektAuthError(f"Archidekt authentication failed for {safe_path}; export a fresh signed-in cookie.") from exc
+                if exc.code == 429:
+                    if attempt < self.policy.retries:
+                        time.sleep(self.policy.retry_delay * (attempt + 1))
+                        continue
+                    raise ArchidektRateLimitError(f"Archidekt rate limit reached for {safe_path}; retry later.") from exc
+                if 500 <= exc.code < 600 and attempt < self.policy.retries:
+                    time.sleep(self.policy.retry_delay * (attempt + 1))
+                    continue
+                raise ArchidektNetworkError(f"Archidekt server error {exc.code} for {safe_path}; retry later.") from exc
+            except (URLError, TimeoutError, OSError) as exc:
+                if attempt < self.policy.retries:
+                    time.sleep(self.policy.retry_delay * (attempt + 1))
+                    continue
+                raise ArchidektNetworkError(f"Archidekt network request failed for {safe_path}; check connectivity.") from exc
