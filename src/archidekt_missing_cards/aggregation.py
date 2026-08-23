@@ -91,7 +91,7 @@ def locate_getting_cards(deck: DeckRecord, all_decks: tuple[DeckRecord, ...] | l
         key = card.name.casefold().strip()
         sources = []
         for other in other_decks:
-            quantity = sum(source.quantity for source in other.cards if source.name.casefold().strip() == key and card_state(source) in {"have", "getting"} and source.quantity > 0)
+            quantity = sum(source.quantity for source in other.cards if source.name.casefold().strip() == key and card_state(source) == "have" and source.quantity > 0)
             if quantity:
                 sources.append(MissingCardContribution(other.deck_id, other.name, quantity))
         locations.append(CardLocation(card.name, card.quantity, tuple(sources)))

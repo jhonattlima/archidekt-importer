@@ -56,7 +56,8 @@ def test_finds_cross_deck_missing_status_issues() -> None:
 def test_locates_getting_cards_in_other_decks() -> None:
     selected = DeckRecord("1", "Event Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#2CCCE4"), CardRecord(None, "Island", 1, color_tag="#2CCCE4")))
     source = DeckRecord("2", "Original Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#37D67A"),))
-    locations = locate_getting_cards(selected, (selected, source))
+    getting_source = DeckRecord("3", "Another Getting Deck", (CardRecord(None, "Sol Ring", 1, color_tag="#2CCCE4"),))
+    locations = locate_getting_cards(selected, (selected, source, getting_source))
     assert locations[0].name == "Island"
     assert locations[0].source_decks == ()
     assert locations[1].name == "Sol Ring"

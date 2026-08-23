@@ -72,7 +72,7 @@ To prepare cards for an event deck, locate its cards marked Getting:
 python3 -m archidekt_missing_cards locate --cookie-file PATH --deck-id DECK_ID
 ```
 
-The result lists each Getting card and the other decks where a Have/Getting copy can be found.
+The result lists each Getting card and only the other decks where a green Have copy—the original physical card—can be found.
 
 ## Partial Imports
 
