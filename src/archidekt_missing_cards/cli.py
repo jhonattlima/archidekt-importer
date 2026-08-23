@@ -104,9 +104,20 @@ def run_missing(config: CliConfig, output: Path | None = None, cache_file: Path 
     if config.cookie_format != "netscape":
         raise UnsupportedCookieFormatError(f"Unsupported cookie format: {config.cookie_format}")
     result = _get_import_result(config, cache_file, refresh, client_factory)
+    issues = find_card_issues(result.decks)
     cards = aggregate_missing_cards(result.decks)
     lines = [f"Missing cards: {len(cards)} unique / {sum(card.quantity for card in cards)} copies", "", "Quantity\tCard"]
     lines.extend(f"{card.quantity}\t{card.name}" for card in cards)
+    if issues:
+        lines.extend(["", "Excluded due to cross-deck issues:"])
+        for issue in issues:
+            lines.append(issue.name)
+            if issue.missing_decks:
+                lines.append("  don't have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
+            if issue.have_decks:
+                lines.append("  have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.have_decks))
+            if issue.getting_decks:
+                lines.append("  getting: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.getting_decks))
     report = "\n".join(lines) + "\n"
     if output is None:
         print(report, end="")

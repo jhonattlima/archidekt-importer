@@ -75,13 +75,16 @@ def find_card_issues(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[
     return tuple(sorted(issues, key=lambda issue: issue.name.casefold()))
 
 
-def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[MissingCard, ...]:
+def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord], *, exclude_issues: bool = True) -> tuple[MissingCard, ...]:
+    issue_names = {issue.name.casefold().strip() for issue in find_card_issues(decks)} if exclude_issues else set()
     totals: dict[str, tuple[str, int, list[MissingCardContribution]]] = {}
     for deck in decks:
         for card in deck.cards:
             if not card_is_missing(card) or card.quantity <= 0:
                 continue
             key = card.name.casefold().strip()
+            if key in issue_names:
+                continue
             if key not in totals:
                 totals[key] = (card.name, 0, [])
             display_name, total, contributions = totals[key]

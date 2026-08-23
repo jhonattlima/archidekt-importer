@@ -49,3 +49,5 @@ def test_finds_cross_deck_missing_status_issues() -> None:
     assert issues[0].missing_decks[0].deck_name == "Missing Deck"
     assert issues[0].have_decks[0].deck_name == "Have Deck"
     assert issues[0].getting_decks[0].deck_name == "Getting Deck"
+    assert aggregate_missing_cards(decks) == ()
+    assert aggregate_missing_cards(decks, exclude_issues=False)[0].name == "Sol Ring"
