@@ -1,0 +1,86 @@
+# Requirements: Archidekt Missing Cards
+
+**Defined:** 2026-08-23
+**Core Value:** The user can run one command and get an accurate buy list from their Archidekt decks.
+
+## v1 Requirements
+
+### Authentication and Privacy
+
+- [ ] **AUTH-01**: User can provide an exported Archidekt cookie file to the local app.
+- [ ] **AUTH-02**: App does not require or persist the user's Archidekt password.
+- [ ] **AUTH-03**: App rejects missing, unreadable, or expired sessions with a useful remediation message.
+- [ ] **AUTH-04**: Cookie files and cookie values are excluded from Git, logs, and normal report output.
+
+### Deck Import
+
+- [ ] **DECK-01**: App retrieves all decks visible to the authenticated user.
+- [ ] **DECK-02**: App handles pagination or equivalent multi-request deck retrieval.
+- [ ] **DECK-03**: App retrieves the card/status data for each imported deck.
+- [ ] **DECK-04**: App reports partial failures with the affected deck and reason instead of silently dropping it.
+
+### Missing-Card Detection
+
+- [ ] **CARD-01**: App recognizes Archidekt’s “Don’t Have” status/tag as not owned.
+- [ ] **CARD-02**: App aggregates the required quantity of each missing card across all decks.
+- [ ] **CARD-03**: App retains the decks and per-deck quantities contributing to each aggregate.
+- [ ] **CARD-04**: App distinguishes cards with zero missing quantity from the final buy list.
+
+### Reporting and Operation
+
+- [ ] **REPORT-01**: App outputs a readable buy list containing card name and total quantity.
+- [ ] **REPORT-02**: App can emit machine-readable JSON for future integrations.
+- [ ] **REPORT-03**: App provides actionable errors for network failures, authentication failures, and unexpected Archidekt responses.
+- [ ] **REPORT-04**: App documents local setup, cookie export, invocation, and privacy precautions.
+
+## v2 Requirements
+
+### Analysis
+
+- **ANAL-01**: User can analyze deck composition, curve, colors, and strategic roles.
+- **ANAL-02**: User can compare decks and identify overlapping missing cards.
+
+### Purchasing
+
+- **BUY-01**: Report includes price estimates and purchase links.
+- **BUY-02**: User can export the buy list to a shopping-list format.
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Hosted service | Cookie and account data should remain local in v1 |
+| Password login | User will provide an exported session cookie |
+| Archidekt writes | The first version is read-only |
+| Deck analysis | Deferred until the missing-card workflow is validated |
+| Price/purchase automation | Not required to produce the initial buy list |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| AUTH-01 | Phase 1 | Pending |
+| AUTH-02 | Phase 1 | Pending |
+| AUTH-03 | Phase 1 | Pending |
+| AUTH-04 | Phase 1 | Pending |
+| DECK-01 | Phase 2 | Pending |
+| DECK-02 | Phase 2 | Pending |
+| DECK-03 | Phase 2 | Pending |
+| DECK-04 | Phase 2 | Pending |
+| CARD-01 | Phase 3 | Pending |
+| CARD-02 | Phase 3 | Pending |
+| CARD-03 | Phase 3 | Pending |
+| CARD-04 | Phase 3 | Pending |
+| REPORT-01 | Phase 4 | Pending |
+| REPORT-02 | Phase 4 | Pending |
+| REPORT-03 | Phase 4 | Pending |
+| REPORT-04 | Phase 4 | Pending |
+
+**Coverage:**
+- v1 requirements: 16 total
+- Mapped to phases: 16
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-08-23*
+*Last updated: 2026-08-23 after initial project definition*
