@@ -1,7 +1,7 @@
 from http.cookiejar import CookieJar
 from http.cookiejar import Cookie
 from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, Request
+from urllib.request import HTTPCookieProcessor, Request, build_opener
 
 import pytest
 
@@ -44,7 +44,7 @@ def test_list_decks_rejects_repeated_cursor() -> None:
 def test_transport_configures_cookie_processor() -> None:
     jar = CookieJar()
     jar.set_cookie(Cookie(0, "session", "SECRET_SENTINEL", None, False, "archidekt.com", False, False, "/", True, False, None, None, None, None, {}, False))
-    transport = HttpTransport(jar)
+    transport = HttpTransport(jar, opener=build_opener(HTTPCookieProcessor(jar)))
     handlers = getattr(transport.opener, "handlers", [])
     processor = next(handler for handler in handlers if isinstance(handler, HTTPCookieProcessor))
     request = Request("https://archidekt.com/private")

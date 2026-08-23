@@ -10,6 +10,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
+import requests
+
 from .errors import ArchidektAuthError, ArchidektNetworkError, ArchidektRateLimitError, ArchidektSchemaError
 
 
@@ -26,7 +28,9 @@ class HttpTransport:
         self.cookies = cookies
         self.base_url = base_url.rstrip("/") + "/"
         self.policy = policy or HttpPolicy()
-        self.opener = opener or build_opener(HTTPCookieProcessor(cookies))
+        self.opener = opener
+        self.session = requests.Session()
+        self.session.cookies.update({cookie.name: cookie.value for cookie in cookies})
         self._last_request_at: float | None = None
 
     def _pace_request(self) -> None:
@@ -37,7 +41,7 @@ class HttpTransport:
         self._last_request_at = time.monotonic()
 
     @staticmethod
-    def _retry_after_seconds(error: HTTPError) -> float | None:
+    def _retry_after_seconds(error) -> float | None:
         value = error.headers.get("Retry-After") if error.headers else None
         if not value:
             return None
@@ -61,25 +65,32 @@ class HttpTransport:
             request = Request(url, method="GET", headers={"Accept": "application/json", "User-Agent": "archidekt-missing-cards/0.1"})
             try:
                 self._pace_request()
-                response = self.opener.open(request, timeout=self.policy.timeout)
-                try:
+                if self.opener is not None:
+                    response = self.opener.open(request, timeout=self.policy.timeout)
                     return json.loads(response.read().decode("utf-8"))
-                except (UnicodeError, json.JSONDecodeError) as exc:
+                response = self.session.get(url, timeout=self.policy.timeout, headers={"Accept": "application/json", "User-Agent": "archidekt-missing-cards/0.1"})
+                if response.status_code in (401, 403):
+                    raise ArchidektAuthError(f"Archidekt authentication failed for {safe_path}; export a fresh signed-in cookie.")
+                if response.status_code == 429:
+                    if attempt < self.policy.retries:
+                        delay = self._retry_after_seconds(response)
+                        time.sleep(delay if delay is not None else self.policy.retry_delay * (attempt + 1))
+                        continue
+                    raise ArchidektRateLimitError(f"Archidekt rate limit reached for {safe_path}; retry later.")
+                if 500 <= response.status_code < 600 and attempt < self.policy.retries:
+                    time.sleep(self.policy.retry_delay * (attempt + 1))
+                    continue
+                if response.status_code >= 400:
+                    raise ArchidektNetworkError(f"Archidekt server error {response.status_code} for {safe_path}; retry later.")
+                try:
+                    return response.json()
+                except (UnicodeError, ValueError) as exc:
                     raise ArchidektSchemaError(f"Archidekt returned invalid JSON for {safe_path}") from exc
             except HTTPError as exc:
                 if exc.code in (401, 403):
                     raise ArchidektAuthError(f"Archidekt authentication failed for {safe_path}; export a fresh signed-in cookie.") from exc
-                if exc.code == 429:
-                    if attempt < self.policy.retries:
-                        delay = self._retry_after_seconds(exc)
-                        time.sleep(delay if delay is not None else self.policy.retry_delay * (attempt + 1))
-                        continue
-                    raise ArchidektRateLimitError(f"Archidekt rate limit reached for {safe_path}; retry later.") from exc
-                if 500 <= exc.code < 600 and attempt < self.policy.retries:
-                    time.sleep(self.policy.retry_delay * (attempt + 1))
-                    continue
                 raise ArchidektNetworkError(f"Archidekt server error {exc.code} for {safe_path}; retry later.") from exc
-            except (URLError, TimeoutError, OSError) as exc:
+            except (requests.Timeout, requests.ConnectionError, URLError, TimeoutError, OSError) as exc:
                 if attempt < self.policy.retries:
                     time.sleep(self.policy.retry_delay * (attempt + 1))
                     continue

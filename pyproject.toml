@@ -7,7 +7,7 @@ name = "archidekt-missing-cards"
 version = "0.1.0"
 description = "Build a missing-card buy list from Archidekt decks"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["requests>=2.31,<3"]
 
 [project.scripts]
 archidekt-missing-cards = "archidekt_missing_cards.cli:main"
