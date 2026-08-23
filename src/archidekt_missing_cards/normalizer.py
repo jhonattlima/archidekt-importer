@@ -56,7 +56,7 @@ def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
         label_status = label_parts[0] or None
         if len(label_parts) == 2 and label_parts[1].startswith("#"):
             color_tag = label_parts[1].lower()
-    elif "card" in payload:
+    if "card" in payload and color_tag is None:
         # Live Archidekt entries without a color label are unclassified, like Default.
         color_tag = "#656565"
     status = _field(payload, "ownershipStatus", "status", "collectionStatus", "tag") or label_status
