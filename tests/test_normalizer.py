@@ -30,11 +30,12 @@ def test_normalizes_alternate_card_nesting() -> None:
 
 
 def test_normalizes_live_archidekt_card_shape() -> None:
-    payload = {"id": 9, "name": "Live", "cards": [{"card": {"displayName": "Live Card", "owned": False}, "quantity": 1, "categories": ["Main"]}]}
+    payload = {"id": 9, "name": "Live", "cards": [{"card": {"displayName": "Live Card", "owned": False}, "quantity": 1, "categories": ["Main"], "label": "Do not have,#F47373"}]}
     deck = normalize_deck_payload(payload, descriptor=DeckDescriptor("9", "Live"))
     assert deck.cards[0].name == "Live Card"
-    assert deck.cards[0].ownership_status == "not_owned"
+    assert deck.cards[0].ownership_status == "Do not have"
     assert deck.cards[0].categories[0].name == "Main"
+    assert deck.cards[0].color_tag == "#f47373"
 
 
 def test_rejects_missing_quantity() -> None:

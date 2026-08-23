@@ -46,6 +46,8 @@ The command requests every deck visible to the signed-in account, including priv
 
 The default profile filter is `jhonattlima@gmail.com`. Override it with `--owner-username` when using another Archidekt profile.
 
+For missing-card detection, the importer uses Archidekt color tags: `#37D67A` means Have, `#2CCCE4` means Getting (already owned elsewhere), and `#F47373` means Do Not Have.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.

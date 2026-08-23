@@ -48,7 +48,15 @@ def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
         raise ArchidektSchemaError(f"deck {deck_id}: card.quantity must be numeric") from exc
     if quantity < 0:
         raise ArchidektSchemaError(f"deck {deck_id}: card.quantity cannot be negative")
-    status = _field(payload, "ownershipStatus", "status", "collectionStatus", "tag")
+    label = payload.get("label")
+    color_tag = None
+    label_status = None
+    if isinstance(label, str):
+        label_parts = [part.strip() for part in label.split(",", 1)]
+        label_status = label_parts[0] or None
+        if len(label_parts) == 2 and label_parts[1].startswith("#"):
+            color_tag = label_parts[1].lower()
+    status = _field(payload, "ownershipStatus", "status", "collectionStatus", "tag") or label_status
     if status is None and "owned" in source:
         status = "owned" if source["owned"] else "not_owned"
     tags = _field(payload, "tags", "colorTags") or ()
@@ -56,7 +64,7 @@ def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
         tags = (tags,)
     if not isinstance(tags, (list, tuple)):
         raise ArchidektSchemaError(f"deck {deck_id}: card.tags must be a list")
-    return CardRecord(str(_field(source, "id", "cardId")) if _field(source, "id", "cardId") is not None else None, str(name), quantity, _categories(_field(payload, "categories", "categoryTags") or _field(source, "categories")), str(status) if status is not None else None, tuple(str(tag) for tag in tags))
+    return CardRecord(str(_field(source, "id", "cardId")) if _field(source, "id", "cardId") is not None else None, str(name), quantity, _categories(_field(payload, "categories", "categoryTags") or _field(source, "categories")), str(status) if status is not None else None, tuple(str(tag) for tag in tags), color_tag)
 
 
 def normalize_deck_payload(payload: Mapping, *, descriptor) -> DeckRecord:

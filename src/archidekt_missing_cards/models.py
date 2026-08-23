@@ -17,6 +17,7 @@ class CardRecord:
     categories: tuple[CategoryRecord, ...] = ()
     ownership_status: str | None = None
     tags: tuple[str, ...] = ()
+    color_tag: str | None = None
 
 
 @dataclass(frozen=True)

@@ -24,6 +24,12 @@ def test_missing_status_variants_are_explicit_and_owned_is_excluded() -> None:
     assert not card_is_missing(card("E", 1, "unknown"))
 
 
+def test_color_tag_is_authoritative_for_have_getting_and_missing() -> None:
+    assert not card_is_missing(CardRecord(None, "Have", 1, color_tag="#37D67A"))
+    assert not card_is_missing(CardRecord(None, "Getting", 1, color_tag="#2CCCE4"))
+    assert card_is_missing(CardRecord(None, "Missing", 1, color_tag="#F47373"))
+
+
 def test_zero_and_negative_quantities_do_not_enter_buy_list() -> None:
     decks = (DeckRecord("1", "First", (card("Zero", 0, "not_owned"), card("Negative", -1, "not_owned"))),)
     assert aggregate_missing_cards(decks) == ()
