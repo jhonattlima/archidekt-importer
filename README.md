@@ -1,6 +1,6 @@
 # Archidekt Missing Cards
 
-Local, read-only tooling for finding cards marked as not owned across your Archidekt decks.
+Local, read-only tooling for importing your Archidekt decks, maintaining a sanitized local cache, finding missing cards, resolving cross-deck tag conflicts, and preparing event-ready decks.
 
 ## Installation
 
@@ -30,10 +30,6 @@ The status command checks the file format and prints only the cookie count and d
 
 Cookie values are loaded into memory only. They are not written to a transformed file or printed in normal or verbose output. Keep the exported cookie file private, do not commit it, and do not paste it into chat. Runtime cookie filenames and local cache/report paths are ignored by Git.
 
-## Known Limitation
-
-The importer currently retrieves and normalizes deck/card data for the missing-card aggregation phase; it does not yet print the final consolidated buy list.
-
 ## Importing All Decks
 
 Run the authenticated account import with:
@@ -42,11 +38,22 @@ Run the authenticated account import with:
 python3 -m archidekt_missing_cards import --cookie-file PATH
 ```
 
-The command requests every deck visible to the signed-in account, including private or unlisted decks available through that session. It reports the number of imported decks, failures, and requests. A complete import exits `0`; a partial import exits `4` so scripts cannot mistake an incomplete result for a complete one.
+The command imports decks returned by the authenticated profile list and reports imported decks, failures, and requests. A complete import exits `0`; a partial import exits `4` so scripts cannot mistake an incomplete result for a complete one.
 
 The default profile filter is `jhonattlima@gmail.com`. Override it with `--owner-username` when using another Archidekt profile.
 
-For missing-card detection, the importer uses Archidekt color tags: `#37D67A` means Have, `#2CCCE4` means Getting (already owned elsewhere), `#F47373` means Do Not Have, and the gray `#656565` Default tag means not yet classified and is excluded.
+## Color-tag rules
+
+Archidekt’s card `label` supplies the color. The app normalizes it and applies these rules:
+
+| Color | Label | Meaning | Used as inventory? |
+|---|---|---|---|
+| `#37D67A` | Have | Original physical card is assigned here | Yes |
+| `#2CCCE4` | Getting | Original is assigned in another deck | No |
+| `#F47373` | Do Not Have | No known original | No |
+| `#656565` | Default | Not classified yet | No |
+
+Uncolored live entries are treated as Default. Unknown legacy text statuses are not treated as owned inventory.
 
 To generate the deduplicated text report:
 
@@ -68,6 +75,8 @@ python3 -m archidekt_missing_cards issues --cookie-file PATH
 
 `issues` reports cards that are red/missing in one deck but green/Have or cyan/Getting in another.
 
+The missing-card report runs the issue check first. Contradictory cards are excluded from the buy list and listed at the end with their `Don't Have`, `Have`, and `Getting` source decks.
+
 To prepare cards for an event deck, locate its cards marked Getting:
 
 ```text
@@ -82,10 +91,12 @@ To list decks that can be taken to an event using the green Have inventory:
 python3 -m archidekt_missing_cards event-ready --cookie-file PATH
 ```
 
+`event-ready` lists a deck only when every required card quantity is covered by green `Have` inventory across the cached decks. It prints deck IDs and names.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.
 
 ## Archidekt API Compatibility
 
-Archidekt does not provide a stable public API contract for this workflow. Endpoint assumptions are isolated in the client, bounded retries protect against transient failures, and normalized records discard raw responses. Private/unlisted access depends on the exported signed-in session. Cookies and raw authenticated responses are not persisted.
+Archidekt does not provide a stable public API contract for this workflow. Endpoint assumptions are isolated in the client, requests are serialized with bounded retries, and normalized records discard raw responses. Unlisted decks may be omitted from the profile list; include a known deck explicitly with `--include-deck-id DECK_ID`. Cookies and raw authenticated responses are not persisted.
