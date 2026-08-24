@@ -124,8 +124,8 @@ def run_missing(config: CliConfig, output: Path | None = None, cache_file: Path 
     result = _get_import_result(config, cache_file, refresh, include_deck_ids, client_factory)
     issues = find_card_issues(result.decks)
     cards = aggregate_missing_cards(result.decks)
-    lines = [f"Missing cards: {len(cards)} unique / {sum(card.quantity for card in cards)} copies", "", "Quantity\tCard"]
-    lines.extend(f"{card.quantity}\t{card.name}" for card in cards)
+    lines = [f"Missing cards: {len(cards)} unique / {sum(card.quantity for card in cards)} copies", ""]
+    lines.extend(f"{card.quantity} {card.name.replace(' // ', ' / ')}" for card in cards)
     if issues:
         lines.extend(["", "Excluded due to cross-deck issues:"])
         for issue in issues:
