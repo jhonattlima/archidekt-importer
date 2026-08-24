@@ -13,6 +13,7 @@ from .cookies import cookie_metadata, load_netscape_cookies
 from .errors import AppError, UnsupportedCookieFormatError
 from .models import ImportResult
 from .permissions import check_cookie_file_permissions
+from .reporting import format_issue, format_missing_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -124,19 +125,7 @@ def run_missing(config: CliConfig, output: Path | None = None, cache_file: Path 
     result = _get_import_result(config, cache_file, refresh, include_deck_ids, client_factory)
     issues = find_card_issues(result.decks)
     cards = aggregate_missing_cards(result.decks)
-    lines = [f"Missing cards: {len(cards)} unique / {sum(card.quantity for card in cards)} copies", ""]
-    lines.extend(f"{card.quantity} {card.name.replace(' // ', ' / ')}" for card in cards)
-    if issues:
-        lines.extend(["", "Excluded due to cross-deck issues:"])
-        for issue in issues:
-            lines.append(issue.name)
-            if issue.missing_decks:
-                lines.append("  don't have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
-            if issue.have_decks:
-                lines.append("  have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.have_decks))
-            if issue.getting_decks:
-                lines.append("  getting: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.getting_decks))
-    report = "\n".join(lines) + "\n"
+    report = format_missing_report(cards, issues)
     if output is None:
         print(report, end="")
     else:
@@ -156,13 +145,7 @@ def run_issues(config: CliConfig, cache_file: Path | None = None, refresh: bool 
     issues = find_card_issues(result.decks)
     print(f"Issues: {len(issues)} cards")
     for issue in issues:
-        print(issue.name)
-        if issue.missing_decks:
-            print("  don't have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.missing_decks))
-        if issue.have_decks:
-            print("  have: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.have_decks))
-        if issue.getting_decks:
-            print("  getting: " + ", ".join(f"{item.deck_name} ({item.quantity})" for item in issue.getting_decks))
+        print("\n".join(format_issue(issue)))
     return 0 if result.complete else 4
 
 
