@@ -73,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     prices.add_argument("--max-cards", type=int, default=100, help="maximum new cards to query in this run")
     prices.add_argument("--refresh", action="store_true", help="query cards again even when already in the price cache")
     prices.add_argument("--csv-output", type=Path, help="export all requested cards and cached prices to CSV")
+    prices.add_argument("--extra-card", action="append", default=[], help="also price a card not currently in the Archidekt missing list")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -186,12 +187,12 @@ def run_event_ready(config: CliConfig, cache_file: Path | None = None, refresh: 
     return 0 if result.complete else 4
 
 
-def run_prices(owner_username: str, cache_file: Path | None, price_cache_file: Path | None, max_cards: int, refresh: bool, csv_output: Path | None = None) -> int:
+def run_prices(owner_username: str, cache_file: Path | None, price_cache_file: Path | None, max_cards: int, refresh: bool, csv_output: Path | None = None, extra_cards=()) -> int:
     result = load_cache(cache_file or default_cache_path(owner_username), owner_username)
     issues = find_card_issues(result.decks)
     cards = aggregate_missing_cards(result.decks)
     issue_names = {issue.name for issue in issues}
-    names = [card.name for card in cards if card.name not in issue_names]
+    names = list(dict.fromkeys([card.name for card in cards if card.name not in issue_names] + list(extra_cards)))
     price_path = price_cache_file or default_price_cache_path(owner_username)
     cached = {} if refresh or not price_path.exists() else load_price_cache(price_path)
     policy = PricePolicy(max_cards_per_run=max_cards)
@@ -232,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "event-ready":
             return run_event_ready(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh, args.include_deck_id)
         if args.command == "prices":
-            return run_prices(args.owner_username, args.cache_file, args.price_cache_file, args.max_cards, args.refresh, args.csv_output)
+            return run_prices(args.owner_username, args.cache_file, args.price_cache_file, args.max_cards, args.refresh, args.csv_output, args.extra_card)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)
