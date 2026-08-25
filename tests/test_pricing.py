@@ -66,6 +66,22 @@ def test_fetch_card_excludes_hp_d_and_non_english_portuguese_listings():
     assert price.minimum == 4
 
 
+def test_fetch_card_decodes_obfuscated_price_and_resolves_store():
+    editions = [{"id": 1, "code": "nph", "num": "159"}]
+    stock = [{"idEdicao": "1", "qualid": "4", "idioma": "2", "sellType": 1, "lj_id": 7,
+              "precoCss": "bAjHs dVkJq jNsEw;bAjHs qVhTk dVkJq;V;qVhTk bAjHs dVkJq;bAjHs qVhTk dVkJq"}]
+    stores = {"7": {"lj_name": "Loja Teste"}}
+    style = ".jNsEw{background-position:-232px -65px;}.qVhTk{background-position:-320px -2px;}"
+    html = f"<style>{style}</style><script>var cards_editions = {json.dumps(editions)}; var cards_stock = {json.dumps(stock)}; var cards_stores = {json.dumps(stores)};</script>"
+    client = LigaMagicPriceClient(session=Session(Response(text=html)), policy=PricePolicy(min_delay=0, max_delay=0), sleeper=lambda _: None)
+
+    price = client.fetch_card("Test Card")
+
+    assert price.minimum == 59.99
+    assert price.store_name == "Loja Teste"
+    assert price.quality == "4"
+
+
 def test_update_reuses_cache_and_stops_on_block():
     session = Session(Response(status_code=429, headers={"Retry-After": "60"}))
     client = LigaMagicPriceClient(session=session, policy=PricePolicy(min_delay=0, max_delay=0), sleeper=lambda _: None)

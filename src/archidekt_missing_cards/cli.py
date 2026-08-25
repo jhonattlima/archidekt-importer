@@ -201,7 +201,8 @@ def run_prices(owner_username: str, cache_file: Path | None, price_cache_file: P
         price = by_name.get(name)
         if price:
             edition = f" [{price.edition}]" if price.edition else ""
-            print(f"{price.minimum:.2f}\t{name}{edition}")
+            store = f" — {price.store_name}" if price.store_name else ""
+            print(f"{price.minimum:.2f}\t{name}{edition}{store}")
     if update.stopped_reason:
         print(f"Price update stopped: {update.stopped_reason}", file=sys.stderr)
         return 4

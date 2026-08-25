@@ -32,6 +32,9 @@ class CardPrice:
     edition: str | None = None
     collector_number: str | None = None
     fetched_at: str = ""
+    store_name: str | None = None
+    language: str | None = None
+    quality: str | None = None
 
 
 @dataclass(frozen=True)
@@ -46,8 +49,19 @@ class LigaMagicPriceClient:
 
     _cards_pattern = re.compile(r"var\s+cards_editions\s*=\s*(\[.*?\]);", re.S)
     _stock_pattern = re.compile(r"var\s+cards_stock\s*=\s*(\[.*?\]);", re.S)
+    _stores_pattern = re.compile(r"var\s+cards_stores\s*=\s*(\{.*?\});", re.S)
+    _style_pattern = re.compile(r"<style>(.*?)</style>", re.S)
     allowed_languages = frozenset({"2", "8"})  # English and Portuguese
     excluded_qualities = frozenset({"5", "6"})  # Heavily Played and Damaged
+    # The LigaMagic price sprite's stable coordinates for digits. The CSS class
+    # names and image URL rotate, but the sprite layout uses these coordinates.
+    _sprite_digits = {
+        (232, 65): "5", (272, 65): "7", (344, 23): "0", (496, 2): "5",
+        (512, 23): "6", (160, 2): "1", (320, 2): "9", (480, 44): "2",
+        (8, 65): "8", (216, 44): "4", (72, 44): "6", (96, 2): "5",
+        (480, 2): "0", (160, 65): "8", (448, 65): "6", (104, 2): "7",
+        (304, 44): "3", (48, 44): "4", (192, 44): "1",
+    }
 
     def __init__(self, policy: PricePolicy | None = None, *, session=None, sleeper=time.sleep, randomizer=random.uniform):
         self.policy = policy or PricePolicy()
@@ -80,6 +94,7 @@ class LigaMagicPriceClient:
         try:
             editions = json.loads(editions_match.group(1))
             stock = json.loads(stock_match.group(1))
+            stores = json.loads(self._stores_pattern.search(response.text).group(1)) if self._stores_pattern.search(response.text) else {}
         except json.JSONDecodeError as exc:
             raise LigaPriceSchemaError(f"LigaMagic returned invalid card price data for {card_name!r}.") from exc
         editions_by_id = {str(edition.get("id")): edition for edition in editions}
@@ -93,6 +108,8 @@ class LigaMagicPriceClient:
                 language = str(listing["idioma"])
                 quality = str(listing["qualid"])
                 value = listing.get("precoFinal") or listing.get("preco")
+                if value is None and listing.get("precoCss"):
+                    value = self._decode_price_css(listing["precoCss"], response.text)
                 price = float(str(value).replace(",", "."))
             except (TypeError, ValueError):
                 continue
@@ -102,13 +119,33 @@ class LigaMagicPriceClient:
             raise LigaPriceSchemaError(f"No eligible Portuguese/English non-HP/D price was found for {card_name!r}.")
         values = [item[0] for item in eligible]
         minimum, listing, edition = min(eligible, key=lambda item: item[0])
+        store = stores.get(str(listing.get("lj_id")), {})
         return CardPrice(
             card_name=card_name, minimum=minimum,
             average=sum(values) / len(values), maximum=max(values),
             edition=edition.get("code") if edition else None,
             collector_number=(edition or {}).get("num"),
             fetched_at=datetime.now(timezone.utc).isoformat(),
+            store_name=store.get("lj_name"), language=listing.get("idioma"), quality=listing.get("qualid"),
         )
+
+    @classmethod
+    def _decode_price_css(cls, css: str, html: str) -> str:
+        styles = " ".join(cls._style_pattern.findall(html))
+        positions = {
+            match.group(1): (abs(int(match.group(2))), abs(int(match.group(3))))
+            for match in re.finditer(r"\.([A-Za-z0-9]+)\{background-position:([-0-9]+)px ([-0-9]+)px;", styles)
+        }
+        decoded = []
+        for group in css.split(";"):
+            if group == "V":
+                decoded.append(".")
+                continue
+            digit = next((cls._sprite_digits.get(positions.get(token)) for token in group.split() if cls._sprite_digits.get(positions.get(token))), None)
+            if digit is None:
+                raise ValueError("LigaMagic price sprite digit is unknown")
+            decoded.append(digit)
+        return "".join(decoded)
 
     def update(self, card_names: list[str], cached: dict[str, CardPrice] | None = None) -> PriceUpdate:
         cached = cached or {}
