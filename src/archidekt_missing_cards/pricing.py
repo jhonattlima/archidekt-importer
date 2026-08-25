@@ -169,7 +169,7 @@ class LigaMagicPriceClient:
                 return PriceUpdate(tuple(prices.values()), tuple(skipped), str(exc))
             except LigaPriceSchemaError as exc:
                 skipped.append(name)
-                return PriceUpdate(tuple(prices.values()), tuple(skipped), str(exc))
+                continue
         return PriceUpdate(tuple(prices.values()), tuple(skipped))
 
     @staticmethod
