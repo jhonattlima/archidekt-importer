@@ -14,6 +14,7 @@ from .errors import AppError, UnsupportedCookieFormatError
 from .models import ImportResult
 from .permissions import check_cookie_file_permissions
 from .reporting import format_issue, format_missing_report
+from .pricing import LigaMagicPriceClient, PricePolicy, default_price_cache_path, load_price_cache, save_price_cache
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -65,6 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
     ready.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     ready.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     ready.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
+    prices = subparsers.add_parser("prices", help="look up and cache minimum LigaMagic prices for missing cards")
+    prices.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile used for the local cache")
+    prices.add_argument("--cache-file", type=Path, help="sanitized Archidekt cache path")
+    prices.add_argument("--price-cache-file", type=Path, help="local price cache path")
+    prices.add_argument("--max-cards", type=int, default=100, help="maximum new cards to query in this run")
+    prices.add_argument("--refresh", action="store_true", help="query cards again even when already in the price cache")
     missing.add_argument("--verbose", action="store_true")
     return parser
 
@@ -178,6 +185,30 @@ def run_event_ready(config: CliConfig, cache_file: Path | None = None, refresh: 
     return 0 if result.complete else 4
 
 
+def run_prices(owner_username: str, cache_file: Path | None, price_cache_file: Path | None, max_cards: int, refresh: bool) -> int:
+    result = load_cache(cache_file or default_cache_path(owner_username), owner_username)
+    issues = find_card_issues(result.decks)
+    cards = aggregate_missing_cards(result.decks)
+    issue_names = {issue.name for issue in issues}
+    names = [card.name for card in cards if card.name not in issue_names]
+    price_path = price_cache_file or default_price_cache_path(owner_username)
+    cached = {} if refresh or not price_path.exists() else load_price_cache(price_path)
+    policy = PricePolicy(max_cards_per_run=max_cards)
+    update = LigaMagicPriceClient(policy=policy).update(names, cached)
+    save_price_cache(price_path, update.prices)
+    by_name = {price.card_name: price for price in update.prices}
+    for name in names:
+        price = by_name.get(name)
+        if price:
+            edition = f" [{price.edition}]" if price.edition else ""
+            print(f"{price.minimum:.2f}\t{name}{edition}")
+    if update.stopped_reason:
+        print(f"Price update stopped: {update.stopped_reason}", file=sys.stderr)
+        return 4
+    print(f"Price cache updated: {len(update.prices)} cards", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -196,6 +227,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_locate(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.deck_id, args.deck_name, args.cache_file, args.refresh, args.include_deck_id)
         if args.command == "event-ready":
             return run_event_ready(CliConfig(args.cookie_file, "netscape", False, "https://archidekt.com", args.owner_username), args.cache_file, args.refresh, args.include_deck_id)
+        if args.command == "prices":
+            return run_prices(args.owner_username, args.cache_file, args.price_cache_file, args.max_cards, args.refresh)
         parser.error("a command is required")
     except AppError as exc:
         print(f"Error: {exc}", file=sys.stderr)

@@ -46,3 +46,19 @@ class ArchidektRateLimitError(ArchidektNetworkError):
 
 class ArchidektSchemaError(ArchidektError):
     pass
+
+
+class LigaPriceError(AppError):
+    """Safe base error for LigaMagic price lookups."""
+
+
+class LigaPriceBlockedError(LigaPriceError):
+    pass
+
+
+class LigaPriceNetworkError(LigaPriceError):
+    pass
+
+
+class LigaPriceSchemaError(LigaPriceError):
+    pass

@@ -95,6 +95,16 @@ python3 -m archidekt_missing_cards event-ready --cookie-file PATH
 
 `event-ready` lists a deck only when every required card quantity is covered by green `Have` inventory across the cached decks. It prints deck IDs and names.
 
+## LigaMagic minimum prices
+
+The optional `prices` command looks up the lowest normal price for cards in the cached missing-card list and stores the result separately from the Archidekt cache:
+
+```text
+python3 -m archidekt_missing_cards prices --max-cards 10
+```
+
+Price lookups are deliberately conservative: one card at a time, a random 2–5 second delay before each new request, a maximum of 100 new cards per run, and no automatic retry after `403` or `429`. A `Retry-After` value is reported, but the command stops so the user can decide when to try again. Existing successful prices are reused; use `--refresh` only when a new lookup is explicitly wanted. The price cache contains only parsed prices and timestamps, never cookies or HTML responses.
+
 ## Partial Imports
 
 If one deck cannot be retrieved or normalized, successful decks remain available in the in-memory result and the failed deck is listed with its stage and safe error category. Account-level authentication, network, or response-shape failures stop the run. Failed card requests are never silently converted into empty decks.
