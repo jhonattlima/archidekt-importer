@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 import random
 import re
@@ -199,4 +200,31 @@ def save_price_cache(path: Path, prices: tuple[CardPrice, ...]) -> None:
     payload = {"schema_version": 1, "updated_at": datetime.now(timezone.utc).isoformat(), "prices": {price.card_name: asdict(price) for price in prices}}
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def save_price_csv(path: Path, prices: dict[str, CardPrice], card_names: list[str]) -> None:
+    """Export requested cards, including rows whose price was unavailable."""
+    path = Path(path).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    fields = ["card_name", "minimum_brl", "average_brl", "maximum_brl", "edition", "collector_number", "store_name", "language", "quality", "fetched_at", "lookup_status"]
+    with temporary.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        for name in card_names:
+            price = prices.get(name)
+            writer.writerow({
+                "card_name": name,
+                "minimum_brl": f"{price.minimum:.2f}" if price else "",
+                "average_brl": f"{price.average:.2f}" if price else "",
+                "maximum_brl": f"{price.maximum:.2f}" if price else "",
+                "edition": price.edition if price else "",
+                "collector_number": price.collector_number if price else "",
+                "store_name": price.store_name if price else "",
+                "language": price.language if price else "",
+                "quality": price.quality if price else "",
+                "fetched_at": price.fetched_at if price else "",
+                "lookup_status": "found" if price else "not_found",
+            })
     temporary.replace(path)

@@ -101,9 +101,12 @@ The optional `prices` command looks up the lowest eligible price for cards in th
 
 ```text
 python3 -m archidekt_missing_cards prices --max-cards 10
+python3 -m archidekt_missing_cards prices --max-cards 10 --csv-output liga-prices.csv
 ```
 
 Price lookups are deliberately conservative: one card at a time, a random 2–5 second delay before each new request, a maximum of 100 new cards per run, and no automatic retry after `403` or `429`. A `Retry-After` value is reported, but the command stops so the user can decide when to try again. Existing successful prices are reused; use `--refresh` only when a new lookup is explicitly wanted. The parser reads individual store listings, decodes the protected price sprite when needed, and records the store, edition, language, and condition alongside the price. The price cache contains only parsed prices and timestamps, never cookies or HTML responses.
+
+When `--csv-output` is supplied, the file is rewritten atomically with all cards in the current missing-card list. Cards without an eligible listing remain in the CSV with `lookup_status=not_found`.
 
 ## Partial Imports
 
