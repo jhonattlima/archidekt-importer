@@ -50,6 +50,15 @@ def test_fetch_card_returns_lowest_normal_price_without_parallel_requests():
     assert "Spellskite" in session.urls[0][0]
 
 
+def test_fetch_card_uses_front_face_for_double_faced_card():
+    session = Session(Response(text=page(("exp", "1", "10.00", "12.00", "15.00"))))
+    client = LigaMagicPriceClient(session=session, policy=PricePolicy(min_delay=0, max_delay=0), sleeper=lambda _: None)
+
+    client.fetch_card("Front Face // Back Face")
+
+    assert "Front%20Face" in session.urls[0][0]
+
+
 def test_fetch_card_excludes_hp_d_and_non_english_portuguese_listings():
     editions = [{"id": 1, "code": "nph", "num": "159"}]
     stock = [

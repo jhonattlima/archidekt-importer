@@ -77,7 +77,10 @@ class LigaMagicPriceClient:
 
     def fetch_card(self, card_name: str) -> CardPrice:
         self.sleeper(self.randomizer(self.policy.min_delay, self.policy.max_delay))
-        url = f"https://www.ligamagic.com.br/?view=cards/card&card={quote(card_name)}"
+        # LigaMagic indexes double-faced cards by their front face, while
+        # Archidekt keeps both faces in the display name.
+        lookup_name = card_name.split(" // ", 1)[0]
+        url = f"https://www.ligamagic.com.br/?view=cards/card&card={quote(lookup_name)}"
         try:
             response = self.session.get(url, timeout=self.policy.timeout)
         except requests.RequestException as exc:
