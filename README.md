@@ -97,7 +97,7 @@ python3 -m archidekt_missing_cards event-ready --cookie-file PATH
 
 ## LigaMagic minimum prices
 
-The optional `prices` command looks up the lowest normal price for cards in the cached missing-card list and stores the result separately from the Archidekt cache:
+The optional `prices` command looks up the lowest eligible price for cards in the cached missing-card list and stores the result separately from the Archidekt cache. It considers only store listings in English or Portuguese and excludes HP (Heavily Played) and D (Damaged) conditions:
 
 ```text
 python3 -m archidekt_missing_cards prices --max-cards 10

@@ -45,6 +45,9 @@ class LigaMagicPriceClient:
     """Conservative, sequential reader for public LigaMagic card pages."""
 
     _cards_pattern = re.compile(r"var\s+cards_editions\s*=\s*(\[.*?\]);", re.S)
+    _stock_pattern = re.compile(r"var\s+cards_stock\s*=\s*(\[.*?\]);", re.S)
+    allowed_languages = frozenset({"2", "8"})  # English and Portuguese
+    excluded_qualities = frozenset({"5", "6"})  # Heavily Played and Damaged
 
     def __init__(self, policy: PricePolicy | None = None, *, session=None, sleeper=time.sleep, randomizer=random.uniform):
         self.policy = policy or PricePolicy()
@@ -70,34 +73,40 @@ class LigaMagicPriceClient:
             raise LigaPriceBlockedError(f"LigaMagic returned HTTP {response.status_code}; price update stopped.{detail}")
         if response.status_code >= 400:
             raise LigaPriceNetworkError(f"LigaMagic returned HTTP {response.status_code}; price update stopped.")
-        match = self._cards_pattern.search(response.text)
-        if not match:
-            raise LigaPriceSchemaError(f"LigaMagic page for {card_name!r} did not contain card price data.")
+        editions_match = self._cards_pattern.search(response.text)
+        stock_match = self._stock_pattern.search(response.text)
+        if not editions_match or not stock_match:
+            raise LigaPriceSchemaError(f"LigaMagic page for {card_name!r} did not contain filtered card price data.")
         try:
-            editions = json.loads(match.group(1))
+            editions = json.loads(editions_match.group(1))
+            stock = json.loads(stock_match.group(1))
         except json.JSONDecodeError as exc:
             raise LigaPriceSchemaError(f"LigaMagic returned invalid card price data for {card_name!r}.") from exc
-        candidates = []
-        for edition in editions:
-            price_data = edition.get("price")
-            normal = price_data[0] if isinstance(price_data, list) and price_data else None
-            if isinstance(price_data, dict):
-                normal = price_data.get("0") or price_data.get(0)
-            if not isinstance(normal, dict) or not normal.get("p"):
+        editions_by_id = {str(edition.get("id")): edition for edition in editions}
+        eligible = []
+        for listing in stock:
+            # sellType 1 is a store listing; the aggregate extension price also
+            # represents store offers, not auctions or marketplace lots.
+            if str(listing.get("sellType")) != "1":
                 continue
             try:
-                values = tuple(float(str(normal.get(key, "0")).replace(",", ".")) for key in ("p", "m", "g"))
+                language = str(listing["idioma"])
+                quality = str(listing["qualid"])
+                value = listing.get("precoFinal") or listing.get("preco")
+                price = float(str(value).replace(",", "."))
             except (TypeError, ValueError):
                 continue
-            if values[0] > 0:
-                candidates.append((values, edition))
-        if not candidates:
-            raise LigaPriceSchemaError(f"No price was found for {card_name!r}.")
-        values, edition = min(candidates, key=lambda item: item[0][0])
+            if language in self.allowed_languages and quality not in self.excluded_qualities and price > 0:
+                eligible.append((price, listing, editions_by_id.get(str(listing.get("idEdicao")))))
+        if not eligible:
+            raise LigaPriceSchemaError(f"No eligible Portuguese/English non-HP/D price was found for {card_name!r}.")
+        values = [item[0] for item in eligible]
+        minimum, listing, edition = min(eligible, key=lambda item: item[0])
         return CardPrice(
-            card_name=card_name,
-            minimum=values[0], average=values[1], maximum=values[2],
-            edition=edition.get("code"), collector_number=edition.get("num"),
+            card_name=card_name, minimum=minimum,
+            average=sum(values) / len(values), maximum=max(values),
+            edition=edition.get("code") if edition else None,
+            collector_number=(edition or {}).get("num"),
             fetched_at=datetime.now(timezone.utc).isoformat(),
         )
 

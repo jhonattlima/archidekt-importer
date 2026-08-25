@@ -26,7 +26,14 @@ class Session:
 
 def page(*prices):
     editions = [{"code": code, "num": number, "price": {"0": {"p": minimum, "m": average, "g": maximum}}} for code, number, minimum, average, maximum in prices]
-    return f"<script>var cards_editions = {json.dumps(editions)};</script>"
+    stock = [
+        {"idEdicao": str(index + 1), "qualid": quality, "idioma": language, "sellType": 1, "precoFinal": minimum}
+        for index, (code, number, minimum, average, maximum) in enumerate(prices)
+        for quality, language in (("2", "2"),)
+    ]
+    for index, edition in enumerate(editions):
+        edition["id"] = index + 1
+    return f"<script>var cards_editions = {json.dumps(editions)}; var cards_stock = {json.dumps(stock)};</script>"
 
 
 def test_fetch_card_returns_lowest_normal_price_without_parallel_requests():
@@ -41,6 +48,22 @@ def test_fetch_card_returns_lowest_normal_price_without_parallel_requests():
     assert session.urls[0][1] == 30
     assert sleeps == [2]
     assert "Spellskite" in session.urls[0][0]
+
+
+def test_fetch_card_excludes_hp_d_and_non_english_portuguese_listings():
+    editions = [{"id": 1, "code": "nph", "num": "159"}]
+    stock = [
+        {"idEdicao": "1", "qualid": "6", "idioma": "2", "sellType": 1, "precoFinal": "1.00"},
+        {"idEdicao": "1", "qualid": "5", "idioma": "8", "sellType": 1, "precoFinal": "2.00"},
+        {"idEdicao": "1", "qualid": "2", "idioma": "3", "sellType": 1, "precoFinal": "3.00"},
+        {"idEdicao": "1", "qualid": "2", "idioma": "8", "sellType": 1, "precoFinal": "4.00"},
+    ]
+    html = f"<script>var cards_editions = {json.dumps(editions)}; var cards_stock = {json.dumps(stock)};</script>"
+    client = LigaMagicPriceClient(session=Session(Response(text=html)), policy=PricePolicy(min_delay=0, max_delay=0), sleeper=lambda _: None)
+
+    price = client.fetch_card("Test Card")
+
+    assert price.minimum == 4
 
 
 def test_update_reuses_cache_and_stops_on_block():
