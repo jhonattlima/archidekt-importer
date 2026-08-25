@@ -151,16 +151,18 @@ class LigaMagicPriceClient:
     def update(self, card_names: list[str], cached: dict[str, CardPrice] | None = None) -> PriceUpdate:
         cached = cached or {}
         unique = list(dict.fromkeys(card_names))
-        if len(unique) > self.policy.max_cards_per_run:
-            unique = unique[:self.policy.max_cards_per_run]
         prices = dict(cached)
         skipped = []
+        fetched = 0
         for name in unique:
             if name in prices:
                 skipped.append(name)
                 continue
+            if fetched >= self.policy.max_cards_per_run:
+                break
             try:
                 prices[name] = self.fetch_card(name)
+                fetched += 1
             except LigaPriceBlockedError as exc:
                 return PriceUpdate(tuple(prices.values()), tuple(skipped), str(exc))
             except LigaPriceNetworkError as exc:

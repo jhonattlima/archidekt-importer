@@ -93,6 +93,16 @@ def test_update_reuses_cache_and_stops_on_block():
     assert len(session.urls) == 1
 
 
+def test_update_limit_counts_new_cards_after_cached_cards():
+    session = Session(Response(status_code=429, headers={"Retry-After": "60"}))
+    client = LigaMagicPriceClient(session=session, policy=PricePolicy(min_delay=0, max_delay=0, max_cards_per_run=1), sleeper=lambda _: None)
+
+    result = client.update(["Cached", "New"], {"Cached": object()})
+
+    assert result.skipped == ("Cached",)
+    assert len(session.urls) == 1
+
+
 def test_fetch_card_raises_on_forbidden_response():
     client = LigaMagicPriceClient(session=Session(Response(status_code=403)), policy=PricePolicy(min_delay=0, max_delay=0), sleeper=lambda _: None)
     with pytest.raises(LigaPriceBlockedError):
