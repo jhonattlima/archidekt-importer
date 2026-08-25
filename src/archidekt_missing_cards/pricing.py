@@ -227,6 +227,6 @@ def save_price_csv(path: Path, prices: dict[str, CardPrice], card_names: list[st
                 "language": price.language if price else "",
                 "quality": price.quality if price else "",
                 "fetched_at": price.fetched_at if price else "",
-                "lookup_status": "found" if price else "not_found",
+                "lookup_status": "found" if price else "pending",
             })
     temporary.replace(path)
