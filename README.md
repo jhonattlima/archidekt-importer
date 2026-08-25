@@ -55,6 +55,8 @@ Archidekt’s card `label` supplies the color. The app normalizes it and applies
 
 Uncolored live entries are treated as Default. Unknown legacy text statuses are not treated as owned inventory.
 
+Cards in categories whose Archidekt metadata has `includedInDeck: false`—such as Maybeboard—are excluded from missing-card, issue, locate, and event-ready calculations. Refresh the cache after changing category membership.
+
 To generate the deduplicated text report:
 
 ```text

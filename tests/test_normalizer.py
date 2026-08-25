@@ -38,6 +38,18 @@ def test_normalizes_live_archidekt_card_shape() -> None:
     assert deck.cards[0].color_tag == "#f47373"
 
 
+def test_preserves_category_in_deck_flag() -> None:
+    payload = {
+        "id": 10,
+        "name": "Categories",
+        "categories": [{"name": "Mainboard", "includedInDeck": True}, {"name": "Maybeboard", "includedInDeck": False}],
+        "cards": [{"name": "Main Card", "quantity": 1, "categories": ["Mainboard"]}, {"name": "Maybe Card", "quantity": 1, "categories": ["Maybeboard"]}],
+    }
+    deck = normalize_deck_payload(payload, descriptor=DeckDescriptor("10", "Categories"))
+    assert deck.cards[0].categories[0].included
+    assert not deck.cards[1].categories[0].included
+
+
 def test_rejects_missing_quantity() -> None:
     payload = {"id": 7, "name": "Bad", "cards": [{"name": "Sol Ring"}]}
     with pytest.raises(ArchidektSchemaError, match="quantity"):

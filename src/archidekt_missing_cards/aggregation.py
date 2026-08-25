@@ -64,11 +64,17 @@ def card_state(card: CardRecord) -> str:
     return "missing" if card_is_missing(card) else "unknown"
 
 
+def card_is_in_deck(card: CardRecord) -> bool:
+    return not card.categories or any(category.included for category in card.categories)
+
+
 def find_card_issues(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> tuple[CardIssue, ...]:
     states: dict[str, dict[str, list[MissingCardContribution]]] = {}
     display_names: dict[str, str] = {}
     for deck in decks:
         for card in deck.cards:
+            if not card_is_in_deck(card):
+                continue
             state = card_state(card)
             if state not in {"missing", "have", "getting"} or card.quantity <= 0:
                 continue
@@ -86,12 +92,14 @@ def locate_getting_cards(deck: DeckRecord, all_decks: tuple[DeckRecord, ...] | l
     other_decks = [other for other in all_decks if other.deck_id != deck.deck_id]
     locations = []
     for card in deck.cards:
+        if not card_is_in_deck(card):
+            continue
         if card_state(card) != "getting" or card.quantity <= 0:
             continue
         key = card.name.casefold().strip()
         sources = []
         for other in other_decks:
-            quantity = sum(source.quantity for source in other.cards if source.name.casefold().strip() == key and card_state(source) == "have" and source.quantity > 0)
+            quantity = sum(source.quantity for source in other.cards if card_is_in_deck(source) and source.name.casefold().strip() == key and card_state(source) == "have" and source.quantity > 0)
             if quantity:
                 sources.append(MissingCardContribution(other.deck_id, other.name, quantity))
         locations.append(CardLocation(card.name, card.quantity, tuple(sources)))
@@ -102,6 +110,8 @@ def find_event_ready_decks(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> 
     have_inventory: dict[str, int] = {}
     for deck in decks:
         for card in deck.cards:
+            if not card_is_in_deck(card):
+                continue
             if card_state(card) == "have" and card.quantity > 0:
                 key = card.name.casefold().strip()
                 have_inventory[key] = have_inventory.get(key, 0) + card.quantity
@@ -110,6 +120,8 @@ def find_event_ready_decks(decks: tuple[DeckRecord, ...] | list[DeckRecord]) -> 
     for deck in decks:
         required: dict[str, int] = {}
         for card in deck.cards:
+            if not card_is_in_deck(card):
+                continue
             if card.quantity > 0:
                 key = card.name.casefold().strip()
                 required[key] = required.get(key, 0) + card.quantity
@@ -123,6 +135,8 @@ def aggregate_missing_cards(decks: tuple[DeckRecord, ...] | list[DeckRecord], *,
     totals: dict[str, tuple[str, int, list[MissingCardContribution]]] = {}
     for deck in decks:
         for card in deck.cards:
+            if not card_is_in_deck(card):
+                continue
             if not card_is_missing(card) or card.quantity <= 0:
                 continue
             key = card.name.casefold().strip()

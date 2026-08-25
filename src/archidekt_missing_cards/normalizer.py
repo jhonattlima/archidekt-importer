@@ -13,7 +13,7 @@ def _field(payload: Mapping, *names: str):
     return None
 
 
-def _categories(value) -> tuple[CategoryRecord, ...]:
+def _categories(value, inclusion: Mapping | None = None) -> tuple[CategoryRecord, ...]:
     if value is None:
         return ()
     if not isinstance(value, list):
@@ -21,7 +21,7 @@ def _categories(value) -> tuple[CategoryRecord, ...]:
     result = []
     for item in value:
         if isinstance(item, str):
-            result.append(CategoryRecord(item))
+            result.append(CategoryRecord(item, bool(inclusion.get(item, True)) if inclusion else True))
         elif isinstance(item, Mapping):
             name = _field(item, "name", "label", "category")
             if not name:
@@ -32,7 +32,7 @@ def _categories(value) -> tuple[CategoryRecord, ...]:
     return tuple(result)
 
 
-def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
+def normalize_card_payload(payload: Mapping, *, deck_id: str, category_inclusion: Mapping | None = None) -> CardRecord:
     source = payload.get("card") if isinstance(payload.get("card"), Mapping) else payload
     if isinstance(source.get("oracleCard"), Mapping):
         source = {**source, **source["oracleCard"]}
@@ -67,7 +67,7 @@ def normalize_card_payload(payload: Mapping, *, deck_id: str) -> CardRecord:
         tags = (tags,)
     if not isinstance(tags, (list, tuple)):
         raise ArchidektSchemaError(f"deck {deck_id}: card.tags must be a list")
-    return CardRecord(str(_field(source, "id", "cardId")) if _field(source, "id", "cardId") is not None else None, str(name), quantity, _categories(_field(payload, "categories", "categoryTags") or _field(source, "categories")), str(status) if status is not None else None, tuple(str(tag) for tag in tags), color_tag)
+    return CardRecord(str(_field(source, "id", "cardId")) if _field(source, "id", "cardId") is not None else None, str(name), quantity, _categories(_field(payload, "categories", "categoryTags") or _field(source, "categories"), category_inclusion), str(status) if status is not None else None, tuple(str(tag) for tag in tags), color_tag)
 
 
 def normalize_deck_payload(payload: Mapping, *, descriptor) -> DeckRecord:
@@ -79,5 +79,10 @@ def normalize_deck_payload(payload: Mapping, *, descriptor) -> DeckRecord:
         cards = cards.get("results", cards.get("data"))
     if not isinstance(cards, list):
         raise ArchidektSchemaError(f"deck {deck_id}: cards is missing or not a list")
-    normalized = tuple(normalize_card_payload(card, deck_id=deck_id) for card in cards)
+    category_inclusion = {
+        str(category.get("name")): bool(category.get("includedInDeck", category.get("included", True)))
+        for category in payload.get("categories", [])
+        if isinstance(category, Mapping) and category.get("name")
+    }
+    normalized = tuple(normalize_card_payload(card, deck_id=deck_id, category_inclusion=category_inclusion) for card in cards)
     return DeckRecord(deck_id, str(_field(payload, "name", "title") or descriptor.name), normalized, _field(payload, "url", "sourceUrl") or descriptor.source_url, _field(payload, "visibility") or descriptor.visibility)
