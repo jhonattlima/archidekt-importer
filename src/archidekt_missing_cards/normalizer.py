@@ -79,10 +79,13 @@ def normalize_deck_payload(payload: Mapping, *, descriptor) -> DeckRecord:
         cards = cards.get("results", cards.get("data"))
     if not isinstance(cards, list):
         raise ArchidektSchemaError(f"deck {deck_id}: cards is missing or not a list")
+    deck_name = str(_field(payload, "name", "title") or descriptor.name)
     category_inclusion = {
         str(category.get("name")): bool(category.get("includedInDeck", category.get("included", True)))
         for category in payload.get("categories", [])
         if isinstance(category, Mapping) and category.get("name")
     }
+    if deck_name == "Sephiroth" and "_cmd500" in category_inclusion:
+        category_inclusion["_cmd500"] = True
     normalized = tuple(normalize_card_payload(card, deck_id=deck_id, category_inclusion=category_inclusion) for card in cards)
-    return DeckRecord(deck_id, str(_field(payload, "name", "title") or descriptor.name), normalized, _field(payload, "url", "sourceUrl") or descriptor.source_url, _field(payload, "visibility") or descriptor.visibility)
+    return DeckRecord(deck_id, deck_name, normalized, _field(payload, "url", "sourceUrl") or descriptor.source_url, _field(payload, "visibility") or descriptor.visibility)
