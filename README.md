@@ -2,6 +2,16 @@
 
 Local, read-only tooling for importing your Archidekt decks, maintaining a sanitized local cache, finding missing cards, resolving cross-deck tag conflicts, and preparing event-ready decks.
 
+## Features
+
+- Imports authenticated deck data without storing cookie values or raw responses.
+- Builds a profile-scoped, sanitized local cache for offline analysis.
+- Produces deduplicated missing-card and cross-deck conflict reports.
+- Locates physical copies assigned to other decks.
+- Identifies decks that are complete enough to take to an event.
+- Optionally researches conservative minimum prices from LigaMagic.
+- Exposes a scriptable CLI with explicit partial-failure exit codes.
+
 ## Installation
 
 Python 3.11 or newer is required. From this repository, install the package in editable mode:
@@ -40,7 +50,7 @@ python3 -m archidekt_missing_cards import --cookie-file PATH
 
 The command imports decks returned by the authenticated profile list and reports imported decks, failures, and requests. A complete import exits `0`; a partial import exits `4` so scripts cannot mistake an incomplete result for a complete one.
 
-The default profile filter is `jhonattlima@gmail.com`. Override it with `--owner-username` when using another Archidekt profile.
+Pass `--owner-username USERNAME` when you want to restrict imports and caches to a specific Archidekt profile. You can also set `ARCHIDEKT_OWNER_USERNAME` for local use without placing account information in the repository.
 
 ## Color-tag rules
 
@@ -115,3 +125,23 @@ If one deck cannot be retrieved or normalized, successful decks remain available
 ## Archidekt API Compatibility
 
 Archidekt does not provide a stable public API contract for this workflow. Endpoint assumptions are isolated in the client, requests are serialized with bounded retries, and normalized records discard raw responses. Unlisted decks may be omitted from the profile list; include a known deck explicitly with `--include-deck-id DECK_ID`. Cookies and raw authenticated responses are not persisted.
+
+## Testing
+
+Run the test suite without installing the package:
+
+```text
+PYTHONPATH=src python3 -m pytest -q
+```
+
+The suite covers cookie redaction, safe failures, import normalization, caching, reporting, pricing, and CLI behavior.
+
+## Project structure
+
+- `src/archidekt_missing_cards/`: CLI, client, normalization, cache, reports, pricing, and security helpers.
+- `tests/`: unit and integration-style tests using sanitized fixtures.
+- `.planning/`: implementation history, requirements, and verification records.
+
+## Security
+
+Never commit exported cookies, `.env` files, account identifiers, raw authenticated responses, reports containing private deck data, private keys, or credentials. The repository ignores common secret-bearing files, but every diff should still be reviewed before publication.

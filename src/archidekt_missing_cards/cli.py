@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,9 @@ from .reporting import format_issue, format_missing_report
 from .pricing import LigaMagicPriceClient, PricePolicy, default_price_cache_path, load_price_cache, save_price_cache, save_price_csv
 
 
+DEFAULT_OWNER_USERNAME = os.environ.get("ARCHIDEKT_OWNER_USERNAME", "")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="archidekt-missing-cards")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -28,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     importer.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     importer.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
     importer.add_argument("--base-url", default="https://archidekt.com", help=argparse.SUPPRESS)
-    importer.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    importer.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     importer.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     importer.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     importer.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
@@ -36,19 +40,19 @@ def build_parser() -> argparse.ArgumentParser:
     missing = subparsers.add_parser("missing", help="import decks and print the deduplicated missing-card list")
     missing.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     missing.add_argument("--format", choices=("netscape",), default="netscape", dest="cookie_format")
-    missing.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    missing.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     missing.add_argument("--output", type=Path, metavar="PATH", help="write the report to a local text file")
     missing.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     missing.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     missing.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
     updater = subparsers.add_parser("update-cache", help="refresh the normalized local cache from Archidekt")
     updater.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
-    updater.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    updater.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     updater.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     updater.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
     issues = subparsers.add_parser("issues", help="show contradictory Have/Getting and missing tags")
     issues.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
-    issues.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    issues.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     issues.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     issues.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     issues.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
@@ -56,18 +60,18 @@ def build_parser() -> argparse.ArgumentParser:
     locate.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
     locate.add_argument("--deck-id", help="selected deck ID")
     locate.add_argument("--deck-name", help="selected deck name")
-    locate.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    locate.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     locate.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     locate.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     locate.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
     ready = subparsers.add_parser("event-ready", help="list decks whose cards are all available as green Have copies")
     ready.add_argument("--cookie-file", required=True, type=Path, metavar="PATH")
-    ready.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile username or email")
+    ready.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile username or email")
     ready.add_argument("--cache-file", type=Path, help="sanitized normalized-data cache path")
     ready.add_argument("--refresh", action="store_true", help="refresh the cache from Archidekt")
     ready.add_argument("--include-deck-id", action="append", default=[], help="also import an explicitly shared/unlisted deck ID")
     prices = subparsers.add_parser("prices", help="look up and cache minimum LigaMagic prices for missing cards")
-    prices.add_argument("--owner-username", default="jhonattlima@gmail.com", help="Archidekt profile used for the local cache")
+    prices.add_argument("--owner-username", default=DEFAULT_OWNER_USERNAME, help="Archidekt profile used for the local cache")
     prices.add_argument("--cache-file", type=Path, help="sanitized Archidekt cache path")
     prices.add_argument("--price-cache-file", type=Path, help="local price cache path")
     prices.add_argument("--max-cards", type=int, default=100, help="maximum new cards to query in this run")
