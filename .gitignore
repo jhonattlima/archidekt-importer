@@ -1,6 +1,16 @@
 *.cookies.txt
 *.cookie.txt
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
 .archidekt/
 .cache/
 reports/
